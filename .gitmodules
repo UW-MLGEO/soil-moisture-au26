@@ -4,3 +4,6 @@
 [submodule "external/ecflux"]
 	path = external/ecflux
 	url = https://github.com/brynemorgan/ecflux.git
+[submodule "external/drydown-q"]
+	path = external/drydown-q
+	url = https://github.com/bbuchovecky/drydown-q.git
