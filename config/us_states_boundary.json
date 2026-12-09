@@ -1,0 +1,10 @@
+{
+  "description": "US Census Bureau cartographic boundary file, states, 1:20,000,000, 2023 vintage; base map of station maps (CONUS states only are drawn)",
+  "url": "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_20m.zip",
+  "file": "cb_2023_us_state_20m.zip",
+  "sha256": "0fd2d6562708ff8182c00d5d25b5556d049ecf2794d97b89ed2dac4d5e9e2c8d",
+  "bytes": 186432,
+  "retrieved": "2026-11-20",
+  "license": "US Government work, public domain",
+  "citation": "U.S. Census Bureau, 2023 Cartographic Boundary Files, https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html"
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "description": "Machine-readable parameters of the protocol in docs/project_outline.md §2.5. Change values here and in that section together.",
+  "window": {
+    "method": "probe_decline",
+    "rule": "drydown-q event detection on each probe series with no fit-quality rules; windows capped at max_days, kept if >= min_days",
+    "min_days": 5,
+    "max_days": 30,
+    "min_coverage": 0.8,
+    "require_day0_valid": true,
+    "probe_decline": {
+      "source": "external/drydown-q (events.detect_sensor), settings as its config/default.yml events section (Morgan 2025)",
+      "mask_above_fc": true,
+      "start_min_decline_mm_day": 0.5,
+      "end_min_decline_mm_day": 0.5,
+      "min_decline_days": 4,
+      "precip_max_mm_day": 2,
+      "precip_check": "start_window",
+      "precip_missing_is_dry": true,
+      "precip_source": "chirps",
+      "insitu_wet_day_ratio_max": 2,
+      "gap_rule": "end_event",
+      "dz_min_m": 0.05,
+      "dz_rule": "sensor depth_bottom_m (>= dz_min_m); 1.0 m for the 0-1 m profile",
+      "theta_fc_rule": "drydown-q Clapp & Hornberger (1978) at -33 kPa from the sensor texture class; else the series' 98th percentile",
+      "fit_quality_rules": "none"
+    }
+  },
+  "pairs": {
+    "surface": {
+      "product_column": "l4_sm_surface",
+      "probe": "each sensor with centre depth <= probe_max_depth_m",
+      "probe_max_depth_m": 0.105
+    },
+    "rootzone": {
+      "product_column": "l4_sm_rootzone",
+      "probe": "station profile: trapezoid depth-weighted 0-1 m mean of per-depth means (end values held to 0 and 1 m) on days every profile depth reports",
+      "profile_min_depths": 3,
+      "profile_shallow_max_m": 0.1,
+      "profile_deep_min_m": 0.5,
+      "profile_max_depth_m": 1.02
+    }
+  },
+  "masks": {
+    "l4_snow_mass_max_kg_m2": 0.0,
+    "l4_min_values_per_day": 6,
+    "probe": "drydown-q station_day daily means (ISMN frozen-condition flags dropped, kept flags only, its minimum valid hours)"
+  },
+  "normalization": {
+    "lo_percentile": 1.0,
+    "hi_percentile": 99.0,
+    "min_common_days": 365,
+    "rule": "per probe-product pair, percentiles of each series over the days on which both are valid and unmasked, over the whole extract"
+  },
+  "split": {
+    "partitions": "config/spatial_partitions.json",
+    "evaluation_region": "eval_south"
+  }
+}

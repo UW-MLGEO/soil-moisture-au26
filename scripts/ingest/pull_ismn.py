@@ -1,24 +1,22 @@
 """Request and stage native ISMN SM/precipitation/soil-temperature exports on Kopah.
 
 Run from the repository root (see README.md for prerequisites):
-    pixi run python scripts/pull_ismn.py plan
-    pixi run python scripts/pull_ismn.py submit --approved-config-sha256 APPROVED_HASH
-    pixi run python scripts/pull_ismn.py collect --approved-config-sha256 APPROVED_HASH
-    pixi run python scripts/pull_ismn.py extract --cache-dir CACHE_DIR --approved-config-sha256 APPROVED_HASH
+    pixi run python scripts/ingest/pull_ismn.py plan
+    pixi run python scripts/ingest/pull_ismn.py submit --approved-config-sha256 APPROVED_HASH
+    pixi run python scripts/ingest/pull_ismn.py collect --approved-config-sha256 APPROVED_HASH
+    pixi run python scripts/ingest/pull_ismn.py extract --cache-dir CACHE_DIR --approved-config-sha256 APPROVED_HASH
 
 One export per network. Collect returns 2 while exports are pending; rerun it
 after ISMN finishes. Raw observation bytes are never parsed or transformed.
 """
 
 import argparse
-import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from sm_drydown.acquisition.ismn_workflow import collect_exports, make_plan, require_approval, submit_exports
-from sm_drydown.storage.files import ObjectStore, write_json
-from sm_drydown.acquisition.ismn import Client, load_config
+from sm_drydown.ingest.ismn_workflow import collect_exports, make_plan, require_approval, submit_exports
+from sm_drydown.utils.files import ObjectStore, write_json
+from sm_drydown.ingest.ismn import Client, load_config
 
 
 def main():
@@ -55,7 +53,7 @@ def main():
     except ValueError as e:
         p.error(str(e))
     if args.action == 'extract':
-        from sm_drydown.acquisition.ismn_extract import expand_exports
+        from sm_drydown.ingest.ismn_extract import expand_exports
         reports = expand_exports(ObjectStore(**selection['storage']), args.config, run_dir, networks)
         print(f"Extracted and verified {len(reports)} networks; "
               f"{sum(r['files'] for r in reports)} files; {sum(r['bytes'] for r in reports)} bytes.")

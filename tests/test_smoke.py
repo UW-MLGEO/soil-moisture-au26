@@ -30,6 +30,13 @@ class EnvironmentTests(unittest.TestCase):
             "pyarrow",
             "ee",
             "pyhdf.SD",
+            "pyproj",
+            # this repository's package (editable install from pixi.toml)
+            "sm_drydown.ingest",
+            "sm_drydown.prepare",
+            "sm_drydown.models",
+            "sm_drydown.evaluate",
+            "sm_drydown.utils",
         ):
             importlib.import_module(module)
 

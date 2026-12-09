@@ -1,0 +1,16 @@
+# Package metadata for sm_drydown (src layout). The environment, dependencies and tasks are in
+# pixi.toml, which installs this package in editable mode, so scripts and tests import
+# sm_drydown without sys.path edits.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sm-drydown"
+version = "0.1.0"
+description = "Learning a correction to how gridded soil moisture products dry down, from ISMN probes"
+requires-python = ">=3.14"
+license = { file = "LICENSE" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sm_drydown"]

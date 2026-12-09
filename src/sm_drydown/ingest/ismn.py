@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from .http import session
+from sm_drydown.utils.http import session
 
 BASE = 'https://ismn.earth'
 VIEWER = BASE + '/en/dataviewer/'

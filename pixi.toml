@@ -2,7 +2,7 @@
 authors = ["meganfrisella <meganfrisella@gmail.com>"]
 channels = ["conda-forge"]
 name = "soil-moisture-au26"
-platforms = ["osx-arm64"]
+platforms = ["osx-arm64", "linux-64"]
 version = "0.1.0"
 
 [tasks]
@@ -30,11 +30,9 @@ h5py = ">=3.16.0,<4"
 pyarrow = ">=26.0.0,<27"
 earthengine-api = ">=1.7.51,<2"
 pyhdf = ">=0.11.7,<0.12"
+netcdf4 = ">=1.7.5,<2"
+scikit-learn = ">=1.9.1,<2"
+pyproj = ">=3.8.0,<4"
 
 [pypi-dependencies]
-drydowns = { path = "external/drydowns", editable = true }
-ecflux = { path = "external/ecflux", editable = true }
-
-# Same ecflux v0.0.1 source requested upstream; editable to retain CSV assets.
-[pypi-options.dependency-overrides]
-ecflux = { path = "external/ecflux", editable = true }
+sm-drydown = { path = ".", editable = true }

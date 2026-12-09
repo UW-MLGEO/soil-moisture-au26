@@ -1,4 +1,4 @@
-"""Raw archives, approval, resumable caches, published labels and immutable storage.
+"""ISMN acquisition: raw archives, approval, resumable caches and immutable storage.
 
 Run from the repository root: pixi run test
 All fixtures are synthetic; no credentials, network or existing datasets.
@@ -20,12 +20,10 @@ import requests
 
 from fixtures import HTTPResponse, MemoryStore
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from sm_drydown.acquisition import published
-from sm_drydown.acquisition.ismn import Page, load_config, overlaps, request_payload
-from sm_drydown.acquisition.ismn_extract import extract_zip, expand_exports
-from sm_drydown.acquisition.ismn_workflow import make_plan, require_approval, row_key, submit_exports
-from sm_drydown.storage.files import ObjectStore, download, sha256, write_json
+from sm_drydown.ingest.ismn import Page, load_config, overlaps, request_payload
+from sm_drydown.ingest.ismn_extract import extract_zip, expand_exports
+from sm_drydown.ingest.ismn_workflow import make_plan, require_approval, row_key, submit_exports
+from sm_drydown.utils.files import ObjectStore, download, sha256, write_json
 
 
 def selection():
@@ -64,7 +62,7 @@ class ISMNTests(unittest.TestCase):
         response = session.get.return_value.__enter__.return_value
         response.iter_content.side_effect = [interrupted(), iter([body])]
         response.headers = {'Content-Length': str(len(body))}
-        with tempfile.TemporaryDirectory() as folder, patch('sm_drydown.storage.files.time.sleep'):
+        with tempfile.TemporaryDirectory() as folder, patch('sm_drydown.utils.files.time.sleep'):
             path = Path(folder)/'raw.zip'
             meta = download(session, 'https://example.test/raw.zip', path, archive=True)
             self.assertEqual(session.get.call_count, 2)
@@ -75,7 +73,7 @@ class ISMNTests(unittest.TestCase):
         session = MagicMock()
         response = session.get.return_value.__enter__.return_value
         response.iter_content.side_effect = requests.Timeout('interrupted')
-        with tempfile.TemporaryDirectory() as folder, patch('sm_drydown.storage.files.time.sleep'):
+        with tempfile.TemporaryDirectory() as folder, patch('sm_drydown.utils.files.time.sleep'):
             path = Path(folder)/'raw.zip'
             with self.assertRaises(requests.Timeout):
                 download(session, 'https://example.test/raw.zip', path, archive=True)
@@ -193,7 +191,7 @@ class ISMNTests(unittest.TestCase):
 
     def test_plan_and_approval_are_independent_of_repo_and_credentials(self):
         config = Path('config/ismn_conus_sm_temperature.json').resolve()
-        script = Path('scripts/pull_ismn.py').resolve()
+        script = Path('scripts/ingest/pull_ismn.py').resolve()
         with tempfile.TemporaryDirectory() as folder:
             # Run from an empty directory: only the supplied JSON is available.
             plan = subprocess.run([sys.executable, str(script), 'plan', '--config', str(config),
@@ -321,60 +319,6 @@ class ISMNTests(unittest.TestCase):
                 extra = store.client.upload_file.call_args.kwargs['ExtraArgs']
                 self.assertEqual(extra['ContentType'], content_type)
                 self.assertEqual(extra['Metadata']['sha256'], sha256(path))
-
-
-class PublishedTests(unittest.TestCase):
-    def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name);csv=b'SITE_ID,q_q\nA,0.8\nB,NaN\n'
-        stream=io.BytesIO()
-        with zipfile.ZipFile(stream,'w') as archive:archive.writestr('events.csv',csv)
-        self.payloads={'data/events.csv.zip':stream.getvalue(),'README.md':b'Published study metadata\n'}
-        config={'schema_version':1,'role':'alternate_drydown_events_and_labels','homogenize':False,
-            'dataset_id':'fixture','commit':'a'*40,'github_repository':'fixture/study',
-            'source_repository':'https://github.com/fixture/study','archive':'data/events.csv.zip',
-            'csv_member':'events.csv','csv_sha256':hashlib.sha256(csv).hexdigest(),
-            'files':[{'path':name,'url':'https://raw.githubusercontent.com/fixture/study/'+'a'*40+'/'+name,
-                      'sha256':hashlib.sha256(value).hexdigest()} for name,value in self.payloads.items()],
-            'table_description':{'rows':2},'storage':{}}
-        self.config=config;self.csv=csv;self.path=self.root/'selection.json';self.save()
-        self.client=MagicMock();self.client.__enter__.return_value=self.client
-        self.client.get.side_effect=self.get
-    def save(self):self.path.write_text(json.dumps(self.config))
-    def get(self,url,**kwargs):
-        name=next(name for name in self.payloads if url.endswith('/'+name))
-        return HTTPResponse(self.payloads[name])
-    def fetch(self,store=None):
-        with patch.object(published,'session',return_value=self.client):
-            return published.fetch_and_stage(self.path,self.root/'cache',store or MemoryStore(),sha256(self.path))
-    def test_unchanged_csv_and_source_files_idempotent_upload_and_cache_refetch(self):
-        store=MemoryStore();first=self.fetch(store);second=self.fetch(store)
-        self.assertEqual(first,second);self.assertEqual(self.client.get.call_count,2)
-        self.assertFalse(first['homogenize']);self.assertEqual(first['table']['rows'],2)
-        csv=self.root/'cache'/('a'*40)/'extracted/events.csv'
-        self.assertEqual(csv.read_bytes(),self.csv)
-        self.assertEqual(store.objects['published_drydowns/fixture/'+'a'*40+'/data/events.csv'],self.csv)
-        # Source corruption triggers retrieval; extracted corruption triggers decompression only.
-        raw=self.root/'cache'/('a'*40)/'raw/README.md';raw.write_bytes(b'corrupt')
-        csv.write_bytes(b'corrupt');self.fetch(store)
-        self.assertEqual(self.client.get.call_count,3);self.assertEqual(csv.read_bytes(),self.csv)
-        self.assertTrue(all('daily/' not in key for key in store.objects))
-    def test_approval_scratch_and_unexpected_archive_contents_are_rejected(self):
-        with self.assertRaisesRegex(ValueError,'approval'):
-            published.fetch_and_stage(self.path,self.root,MemoryStore(),'wrong')
-        scratch=MemoryStore();scratch.prefix='scratch/project'
-        with self.assertRaisesRegex(ValueError,'non-scratch'):self.fetch(scratch)
-        # A pinned but structurally different archive must never become a label CSV.
-        stream=io.BytesIO()
-        with zipfile.ZipFile(stream,'w') as archive:archive.writestr('../events.csv',self.csv)
-        self.payloads['data/events.csv.zip']=stream.getvalue()
-        self.config['files'][0]['sha256']=hashlib.sha256(stream.getvalue()).hexdigest();self.save()
-        with self.assertRaisesRegex(ValueError,'Unexpected contents'):self.fetch()
-    def test_published_policy_paths_and_source_digests_must_be_explicit(self):
-        for field,value in [('homogenize',True),('dataset_id','../bad'),('csv_sha256','x'*64)]:
-            prior=self.config[field];self.config[field]=value;self.save()
-            with self.assertRaises(ValueError):published.load_config(self.path)
-            self.config[field]=prior
 
 
 if __name__ == '__main__':
