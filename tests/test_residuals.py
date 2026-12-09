@@ -1,6 +1,6 @@
 """Product-minus-probe residuals (src/sm_drydown/evaluate/residuals.py) on small synthetic tables.
 
-Checks the station series rules of docs/project_outline.md §2.5.2 (one surface series per station from
+Checks the station series rules of docs/project_summary.md P2 (one surface series per station from
 the shallowest depth's replicates; the 0-1 m profile only with >= 3 depths spanning 0.10-0.50 m),
 per-product snow masks, the metric definitions, and the minimum-pairs cut-off.
 """

@@ -1,6 +1,6 @@
 """Drydown windows (src/sm_drydown/prepare/windows.py) on small synthetic series (no data files).
 
-Each test names the protocol rule it checks (docs/project_outline.md §2.5): probe-decline detection without fit filter,
+Each test names the protocol rule it checks (the protocol in docs/project_summary.md): probe-decline detection without fit filter,
 rain checked only at the event start, the cap and minimum length, gaps, the 0-1 m profile mean, shared masks, coverage and day-0 rules, and per-series normalization.
 """
 

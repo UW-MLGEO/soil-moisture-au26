@@ -1,9 +1,9 @@
-"""Drydown comparison of probe and product over the drydown windows (docs/project_outline.md §2.5).
+"""Drydown comparison of probe and product over the drydown windows (the protocol in docs/project_summary.md).
 
 Per window and series (probe, product), on the window's valid days (t = days since day 0):
 
 - drop_m3: theta(0) - theta(end), m3/m3; drop_s: -Δs(end), normalized (each series' own 1st-99th
-  percentile scaling, §2.5.4); d4_s: -Δs(4), normalized (windows reaching day 4).
+  percentile scaling, docs/project_summary.md P4); d4_s: -Δs(4), normalized (windows reaching day 4).
 - rate_late_m3 / rate_late_s: mean daily decline from day 3 to the last valid day (per day).
 - tau_days_all / tau_days_valid: exponential decay time, theta(t) = theta_w + (theta_0 - theta_w) exp(-t / tau) with
   theta_w free between the series' 1st percentile and the window minimum.

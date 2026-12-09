@@ -1,4 +1,4 @@
-"""Station-equal statistics for drydown-correction evaluation (docs/project_outline.md §2.5.5, rules 4-5).
+"""Station-equal statistics for drydown-correction evaluation (docs/project_summary.md P5, rules 4-5).
 
 Each station's windows together carry equal weight; skill is split into a between-station part (station
 mean residuals) and a within-station part (residuals minus their station mean).

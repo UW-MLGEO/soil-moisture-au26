@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Machine-readable parameters of the protocol in docs/project_outline.md §2.5. Change values here and in that section together.",
+  "description": "Machine-readable parameters of the protocol in docs/project_summary.md. Change values here and in that section together.",
   "window": {
     "method": "probe_decline",
     "rule": "drydown-q event detection on each probe series with no fit-quality rules; windows capped at max_days, kept if >= min_days",

@@ -20,7 +20,7 @@ units). Pairs and snow masks: sm_drydown.evaluate.residuals (one surface series 
 0-1 m profile for L4 root zone; NLDAS has no root-zone model, so Noah 40-100 cm is not shown).
 Station metrics need >= --min-pairs matched days. Summary statistics are medians and IQRs across stations.
 
-Drydowns (sm_drydown.evaluate.drydowns; windows and normalization as in docs/project_outline.md §2.5,
+Drydowns (sm_drydown.evaluate.drydowns; windows and normalization as in the protocol in docs/project_summary.md,
 probe vs SMAP L4): per window, absolute (m3/m3) and normalized drops (to the end and at day 4), late
 drying rates, exponential decay time tau and drydown shape q (drydown-q fits; --skip-fits leaves them
 out, which is much faster). tau and q are reported twice: from every converged fit, and from valid

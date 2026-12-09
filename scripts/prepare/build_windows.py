@@ -4,7 +4,7 @@
         [--prepared-dir output/drydown_q_prepared] [--selection config/ismn_conus_sm_temperature.json] \
         [--protocol config/drydown_correction.json] [--out-dir <points-dir>/windows]
 
-Implements docs/project_outline.md §2.5 through src/sm_drydown/prepare/windows.py (rules and parameters
+Implements the protocol in docs/project_summary.md through src/sm_drydown/prepare/windows.py (rules and parameters
 there). Prerequisites: scripts/ingest/extract_gridded_points.py select + fetch for the extract, with L4's
 precipitation forcing (l4_precip_mm); drydown-q's prepared sensors/station_day tables (CHIRPS rain,
 gridMET PET, MODIS LAI and tree cover, IGBP class, texture); the ISMN selection config, from which

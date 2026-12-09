@@ -87,7 +87,7 @@ L4_VARIABLES = l4.L4_VARIABLES
 NLDAS_LAYERS_MM = {"SoilM_0_10cm": 100.0, "SoilM_40_100cm": 600.0}  # 10-40 cm is not offered by Giovanni (HTTP 404)
 NLDAS_VARIABLES = (*NLDAS_LAYERS_MM, "SWE")
 BATCH = 64
-SURFACE_MAX_M = 0.105  # probe centre depth paired with surface layers (docs/project_outline.md §2.5.2)
+SURFACE_MAX_M = 0.105  # probe centre depth paired with surface layers (docs/project_summary.md P2)
 
 
 def select_stations(prepared: Path, start, stop, min_days: int, n_nldas: int, seed: int = 0,

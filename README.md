@@ -47,7 +47,7 @@ own checks: `cd external/drydown-q && pixi run smoke`.
 | `scripts/ingest/`, `scripts/prepare/` | command-line entry points, one per step; usage in each docstring |
 | `scripts/hpc/` | Hyak (Klone) setup, Slurm job steps, Kopah upload example |
 | `config/` | protocol parameters (`drydown_correction.json`), ISMN selection, spatial partitions, provenance, Hyak settings |
-| `docs/` | [project outline](docs/project_outline.md) (with the protocol, §2.5), [literature reviews](docs/literature/), [course deliverables of the earlier q phase](docs/course/) |
+| `docs/` | [project summary](docs/project_summary.md) (direction and protocol), [literature reviews](docs/literature/), [course deliverables of the earlier q phase](docs/course/) |
 | `tests/` | offline unit tests (`pixi run test`) and the smoke test |
 | `output/` | git-ignored data and results (`SM_DRYDOWN_DATA` overrides the location) |
 
@@ -111,7 +111,7 @@ Daily SMAP L4 (SPL4SMGP v008) and NLDAS-2 Noah values at the ISMN stations come 
 [scripts/ingest/extract_gridded_points.py](scripts/ingest/extract_gridded_points.py), in this repository's
 environment (`src/sm_drydown/ingest/`; needs an Earthdata Login). The probe-guided drydown windows
 (probe vs L4, each series in its own normalized units; the protocol is in
-[docs/project_outline.md §2.5](docs/project_outline.md), its parameters in
+[the protocol in docs/project_summary.md](docs/project_summary.md#protocol), its parameters in
 [config/drydown_correction.json](config/drydown_correction.json)) come from
 [scripts/prepare/build_windows.py](scripts/prepare/build_windows.py). Each script's docstring lists its
 inputs and outputs.

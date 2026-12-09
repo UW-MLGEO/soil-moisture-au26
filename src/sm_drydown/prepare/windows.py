@@ -1,6 +1,6 @@
 """Probe-guided drydown windows with probe and SMAP L4 series in their own normalized units.
 
-Implements docs/project_outline.md §2.5 with the parameters in config/drydown_correction.json:
+Implements the protocol in docs/project_summary.md with the parameters in config/drydown_correction.json:
 
 1. Windows (window.method = probe_decline) are drydown-q's event detection on each probe series
    (Morgan 2025 settings: a start needs 4 consecutive days whose next-day decline exceeds
@@ -8,7 +8,7 @@ Implements docs/project_outline.md §2.5 with the parameters in config/drydown_c
    at a data gap), with **no fit-quality rules**. dz is the sensor's bottom depth (>= 0.05 m; 1 m for the
    0-1 m profile); theta_fc is drydown-q's Clapp & Hornberger value for the sensor's texture class, else
    the series' 98th percentile. Windows are capped at max_days and kept if >= min_days. This is the
-   only window method (outline §10, D0).
+   only window method (docs/project_summary.md P1).
 2. Pairs: L4 surface with every sensor centred <= 0.105 m; L4 root zone with the station's 0-1 m
    trapezoid profile mean (>= 3 depths from <= 0.10 m to >= 0.50 m, all reporting that day).
 3. Masks are shared: a day is valid only if the probe and L4 values are present and L4 snow mass is 0;

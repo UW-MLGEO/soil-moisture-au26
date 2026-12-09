@@ -1,6 +1,6 @@
 """Daily product-minus-probe residuals at ISMN stations (input exploration, absolute m3/m3).
 
-Pairs follow the protocol (docs/project_outline.md §2.5.2; thresholds from config/drydown_correction.json):
+Pairs follow the protocol (docs/project_summary.md P2; thresholds from config/drydown_correction.json):
 
 - surface series: one per station, the mean of the replicate sensors at the station's shallowest
   depth with centre <= probe_max_depth_m (0.105 m); paired with SMAP L4 surface (0-5 cm) and
