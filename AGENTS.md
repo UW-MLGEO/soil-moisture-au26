@@ -15,6 +15,7 @@ Results must be reproducible from a fresh clone using documented commands. Produ
 - Preserve raw data; write processed data separately. For cleaning, document each replacement or removal rule and report affected columns and counts.
 - Keep generated outputs, caches, and downloaded data in ignored directories; track required reference metadata.
 - Downloads must accept a cache directory, validate cached files, and fetch only missing or invalid files.
+- `../DATA_INVENTORY.md` (in the parent `gaia` folder, shared with `soil-moisture-fusion`) records all project data held locally and on Kopah. When adding, moving, or deleting data, update its row (product/version, source, extent, window, location, size, fetch script, last-verified date) in the same change. Never record credentials.
 
 ## Code and workflow
 
