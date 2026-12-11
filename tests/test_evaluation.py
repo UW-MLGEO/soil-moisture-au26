@@ -9,17 +9,17 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from sm_drydown.evaluate import metrics as E
+from sm_drydown.evaluate import metrics as E, trajectory
 from sm_drydown.prepare import windows as W
 
 
 class StationEqual(unittest.TestCase):
     def test_weights_sum_to_one_per_station(self):
-        w = E.station_weights(["a", "a", "a", "b"])
+        w = E.group_weights(["a", "a", "a", "b"])
         np.testing.assert_allclose(w, [1 / 3, 1 / 3, 1 / 3, 1.0])
 
     def test_station_median_ignores_window_counts(self):
-        self.assertEqual(E.station_median([1, 1, 1, 1, 5, 9], ["a"] * 4 + ["b", "c"]), 5.0)
+        self.assertEqual(E.group_median([1, 1, 1, 1, 5, 9], ["a"] * 4 + ["b", "c"]), 5.0)
 
     def test_constant_offset_is_between_station_error(self):
         y = np.zeros(6)
@@ -48,3 +48,48 @@ class WindowMetrics(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OffsetCeiling(unittest.TestCase):
+    """trajectory.offset_ceiling: the uncorrected error split into group offsets and remainder."""
+    def days(self):
+        import numpy as np
+        rng = np.random.default_rng(1)
+        rows = []
+        for c in range(6):
+            for w in range(1 + c % 3):           # cells hold 1-3 windows
+                for t in range(1, 6):
+                    probe = -0.02 * t + rng.normal(0, 0.01)
+                    rows.append({"window_id": f"c{c}w{w}", "cell_id": f"c{c}", "t": t, "probe_ds": probe,
+                                 "product_ds": probe + 0.01 * c * t + rng.normal(0, 0.005)})
+        return pd.DataFrame(rows)
+
+    def test_components_add_up_and_offsets_by_day_help_more(self):
+        d = self.days()
+        ct = trajectory.offset_ceiling(d, ("cell_id", "t"), n_boot=200)
+        c = trajectory.offset_ceiling(d, ("cell_id",), n_boot=200)
+        for r in (ct, c):
+            self.assertAlmostEqual(r["rmse"] ** 2, r["rmse_between"] ** 2 + r["rmse_within"] ** 2, places=12)
+            self.assertEqual((r["cells"], r["windows"]), (6, 12))
+        # the offset grows with t, so cell x t means remove more than one mean per cell
+        self.assertGreater(ct["ceiling_day"], c["ceiling_day"])
+        self.assertGreater(ct["ceiling_traj"], 0.5)
+        self.assertLessEqual(ct["ci_lo"], ct["ceiling_traj"])
+        self.assertGreaterEqual(ct["ci_hi"], ct["ceiling_traj"])
+
+    def test_pure_offsets_are_fully_removable(self):
+        d = self.days()
+        d["product_ds"] = d.probe_ds + 0.03 * d.t * (d.cell_id.str[1:].astype(int) + 1)
+        r = trajectory.offset_ceiling(d, ("cell_id", "t"), n_boot=50)
+        self.assertAlmostEqual(r["rmse_within"], 0.0, places=12)
+        self.assertAlmostEqual(r["ceiling_traj"], 1.0, places=12)
+
+    def test_cell_weights_are_equal(self):
+        """A cell with many windows counts as much as a cell with one: duplicating every window of one cell
+        leaves the components unchanged."""
+        d = self.days()
+        dup = d[d.cell_id == "c2"].assign(window_id=lambda x: x.window_id + "dup")
+        a = trajectory.offset_ceiling(d, ("cell_id", "t"), n_boot=10)
+        b = trajectory.offset_ceiling(pd.concat([d, dup]), ("cell_id", "t"), n_boot=10)
+        for k in ("rmse", "rmse_between", "rmse_within"):
+            self.assertAlmostEqual(a[k], b[k], places=12)

@@ -98,3 +98,19 @@ class Metrics(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CellMeans(unittest.TestCase):
+    """cell_means: stations in the same product cell are averaged before cross-cell summaries."""
+
+    def test_stations_sharing_a_cell_count_once(self):
+        sm = pd.DataFrame({"station_id": ["a", "b", "c"], "layer": "Noah 0-10 cm",
+                           "lat_deg": [40.0, 40.01, 45.0], "lon_deg": [-100.01, -100.02, -100.0],
+                           "bias": [0.10, 0.20, 0.00], "ubrmse": 0.05, "r": 0.8, "anom_r": 0.6, "sd_ratio": 0.9})
+        c = R.cell_means(sm)
+        self.assertEqual(len(c), 2)
+        self.assertEqual(sorted(c.stations), [1, 2])
+        self.assertAlmostEqual(c.bias.max(), 0.15)
+        s = R.summarize(c)
+        self.assertEqual(int(s.loc["Noah 0-10 cm", "cells"]), 2)
+        self.assertAlmostEqual(s.loc["Noah 0-10 cm", "bias_median"], 0.075)

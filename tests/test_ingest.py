@@ -2,8 +2,8 @@
 
 Covers EASE-Grid 2.0 9 km cell math, the DMR++ chunk reader, the SMAP L4 per-granule cache rule and
 daily aggregation (>= 6 of 8 three-hourly values, precipitation flux x 86400 -> mm/d), the SPL4SMLM
-land-constants reader, NLDAS Giovanni CSV parsing, its daily rule and request cache, and the
-Earthdata credential lookup.
+land-constants reader, NLDAS Giovanni CSV parsing, its daily rule and request cache, the
+Earthdata credential lookup, and GLDAS soil-texture cell sampling, unit conversion and cache rule.
 """
 
 import hashlib
@@ -297,6 +297,16 @@ class Nldas(unittest.TestCase):
         out = nldas.daily_mean(pd.Series(day1 + day2, index=index))
         self.assertEqual(out.to_dict(), {pd.Timestamp("2015-04-01"): 10.0})
 
+    def test_daily_total_rainfall(self):
+        """Hourly Rainf (kg m-2 per hour) sums to mm per UTC day; a day with 20 valid hours is scaled to 24 hours
+        (mean x 24), a day with 19 is dropped."""
+        day1 = [0.5] * 24
+        day2 = [1.0] * 20 + [np.nan] * 4
+        day3 = [1.0] * 19 + [np.nan] * 5
+        index = pd.date_range("2015-04-01", periods=72, freq="h", tz="UTC")
+        out = nldas.daily_total(pd.Series(day1 + day2 + day3, index=index))
+        self.assertEqual(out.to_dict(), {pd.Timestamp("2015-04-01"): 12.0, pd.Timestamp("2015-04-02"): 24.0})
+
     def _cached_dir(self, request, status="successful", files=("SWE.csv",), write=True):
         d = self.dir / "site_SWE"
         d.mkdir(exist_ok=True)
@@ -443,3 +453,157 @@ class EarthdataCredentials(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TerraClimateDerive(unittest.TestCase):
+    """sm_drydown.ingest.terraclimate.derive: aridity index, temperature and rain seasonality from the
+    sampled climatology (no Earth Engine call)."""
+
+    def test_aridity_and_seasonality(self):
+        import pandas as pd
+        from sm_drydown.ingest import terraclimate as TC
+        raw = pd.DataFrame({"station_id": ["A", "B"], "pr_yr": [400.0, 1200.0], "pet_yr": [1600.0, 0.0],
+                            "tmean": [15.0, 8.0], **{f"pr_m{m:02d}": [10.0, 100.0 if m == 1 else 0.0] for m in range(1, 13)}})
+        out = TC.derive(raw)
+        self.assertAlmostEqual(out.tc_ai.iat[0], 0.25)
+        self.assertTrue(np.isnan(out.tc_ai.iat[1]))            # PET of 0 gives no index, not inf
+        self.assertAlmostEqual(out.tc_pr_seasonality.iat[0], 0.0)  # uniform monthly rain
+        self.assertGreater(out.tc_pr_seasonality.iat[1], 3)    # all rain in one month
+
+
+class GldasTexture(unittest.TestCase):
+    """sm_drydown.ingest.gldas_texture on a synthetic 4 x 8 global grid (30 deg x 45 deg cells, 60 S-60 N) written
+    as a small NetCDF: the containing-cell rule at cell edges and the dateline, fill (no-data) and off-grid points,
+    the unit conversion to 0-1 fractions, and the cache rule. No download."""
+
+    LAT = np.array([-45.0, -15.0, 15.0, 45.0])
+    LON = np.arange(-157.5, 180.0, 45.0)
+
+    def setUp(self):
+        from sm_drydown.ingest import gldas_texture as G
+        self.G = G
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        # sand = row + col/100 (fraction) identifies the cell; cell (row 2, col 3) is fill.
+        rows, cols = np.meshgrid(np.arange(4), np.arange(8), indexing="ij")
+        self.sand = 0.1 * rows + 0.01 * cols
+        self.sand[2, 3] = -9999.0
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write(self, name, scale=1.0, units="-", descending_lat=False):
+        import netCDF4
+        path = self.dir / name
+        lat = self.LAT[::-1] if descending_lat else self.LAT
+        with netCDF4.Dataset(path, "w") as ds:
+            ds.createDimension("time", 1), ds.createDimension("lat", 4), ds.createDimension("lon", 8)
+            ds.createVariable("lat", "f4", ("lat",))[:] = lat
+            ds.createVariable("lon", "f4", ("lon",))[:] = self.LON
+            for key, var in self.G.VARIABLES.items():
+                v = ds.createVariable(var, "f4", ("time", "lat", "lon"), fill_value=-9999.0)
+                v.units = units
+                field = np.where(self.sand == -9999.0, -9999.0, self.sand * scale)
+                if key != "sand":
+                    field = np.where(self.sand == -9999.0, -9999.0, 0.5 * scale * np.ones_like(self.sand))
+                v[0] = field[::-1] if descending_lat else field
+        return path
+
+    def test_grid_geometry(self):
+        """Edges come from the centres: south edge 60 S, west edge 180 W, 30 x 45 deg cells, global in longitude."""
+        g = self.G.read_grid(self._write("g.nc4"))
+        self.assertEqual((g.south, g.west, g.dlat, g.dlon, g.shape, g.global_lon), (-60.0, -180.0, 30.0, 45.0, (4, 8), True))
+
+    def test_cell_edges_and_dateline(self):
+        """A point exactly on a cell edge falls in the cell east / north of it (half-open cells); 180 E wraps to
+        column 0; the northern grid edge (60 N) and points south of 60 S are off the grid."""
+        g = self.G.read_grid(self._write("g.nc4"))
+        row, col, inside = self.G.containing_cell(g, [0.0, 0.0, -1e-9, 10.0, 10.0, 60.0, -61.0],
+                                                  [0.0, -1e-9, 0.0, 180.0, -180.0, 0.0, 0.0])
+        self.assertEqual(list(zip(row[inside], col[inside])), [(2, 4), (2, 3), (1, 4), (2, 0), (2, 0)])
+        self.assertEqual(list(inside), [True] * 5 + [False] * 2)
+
+    def test_sample_no_data_and_outside(self):
+        """Stations in a fill cell or off the grid get NaN in all three columns and are told apart by status."""
+        g = self.G.read_grid(self._write("g.nc4"))
+        st = pd.DataFrame({"station_id": ["ok", "fill", "south"], "lat_deg": [45.0, 20.0, -70.0],
+                           "lon_deg": [170.0, -20.0, 0.0]})
+        out = self.G.sample(g, st)
+        self.assertAlmostEqual(out.gldas_sand_frac.iat[0], 0.37, places=6)  # row 3, col 7
+        self.assertAlmostEqual(out.gldas_clay_frac.iat[0], 0.5, places=6)
+        self.assertTrue(out.loc[1:, self.G.COLUMNS].isna().all().all())
+        self.assertEqual(list(out.status), ["ok", "no_data", "outside_grid"])
+
+    def test_fraction_conversion(self):
+        """Units '-' are already 0-1 (x1); a percent grid is scaled x0.01, with fill still NaN and a north-to-south
+        latitude axis flipped; unknown units are refused rather than guessed."""
+        np.testing.assert_allclose(self.G.to_fraction([0.25, -9999.0], "-", -9999.0), [0.25, np.nan])
+        np.testing.assert_allclose(self.G.to_fraction([25.0, 100.0], "%"), [0.25, 1.0])
+        with self.assertRaises(ValueError):
+            self.G.to_fraction([0.5], "kg/kg")
+        frac = self.G.read_grid(self._write("f.nc4"))
+        pct = self.G.read_grid(self._write("p.nc4", scale=100.0, units="%", descending_lat=True))
+        np.testing.assert_allclose(pct.fields["sand"], frac.fields["sand"], equal_nan=True, atol=1e-6)
+        self.assertTrue(np.isnan(pct.fields["sand"][2, 3]))
+
+    def test_cache_reused_or_refetched(self):
+        """A cached file with the pinned size and SHA-256 is reused without a request; a corrupted one is fetched
+        again, and a download that does not match the pin is refused and kept as .part."""
+        cache = self.dir / "cache"
+        cache.mkdir()
+        good = b"gldas soil fractions"
+        (cache / self.G.FILENAME).write_bytes(good)
+        pin = {"SHA256": hashlib.sha256(good).hexdigest(), "SIZE": len(good)}
+
+        class Resp:
+            headers = {"Last-Modified": "x", "ETag": "y"}
+            def __init__(self, body): self.body = body
+            def raise_for_status(self): pass
+            def iter_content(self, n): yield self.body
+
+        from sm_drydown.ingest import earthdata
+        with mock.patch.multiple(self.G, **pin), \
+                mock.patch.object(earthdata, "get", side_effect=AssertionError("no request expected")):
+            path, _ = self.G.fetch(cache)
+            self.assertEqual(path.read_bytes(), good)
+        (cache / self.G.FILENAME).write_bytes(b"truncated")
+        with mock.patch.multiple(self.G, **pin), mock.patch.object(earthdata, "get", return_value=Resp(good)) as get:
+            path, record = self.G.fetch(cache)
+            get.assert_called_once()
+            self.assertEqual((path.read_bytes(), record["sha256"]), (good, pin["SHA256"]))
+        (cache / self.G.FILENAME).write_bytes(b"truncated")
+        with mock.patch.multiple(self.G, **pin), mock.patch.object(earthdata, "get", return_value=Resp(b"changed")):
+            with self.assertRaises(RuntimeError):
+                self.G.fetch(cache)
+            self.assertTrue((cache / (self.G.FILENAME + ".part")).exists())
+
+
+def _load_script(name):
+    import importlib.util
+    path = Path(__file__).resolve().parents[1] / "scripts" / "ingest" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class MergePoints(unittest.TestCase):
+    """scripts/ingest/merge_points.merge: joins date-adjacent daily tables, refusing unsafe joins."""
+
+    def setUp(self):
+        self.merge = _load_script("merge_points").merge
+        self.early = pd.DataFrame({"station_id": ["B", "A"], "date": ["2015-03-31", "2015-03-31"], "v": [1.0, 2.0]})
+        self.late = pd.DataFrame({"station_id": ["A", "B"], "date": ["2015-04-01", "2015-04-01"], "v": [3.0, 4.0]})
+
+    def test_adjacent_parts_sorted(self):
+        out = self.merge([self.late, self.early])
+        self.assertEqual(list(zip(out.station_id, out.date)),
+                         [("A", "2015-03-31"), ("A", "2015-04-01"), ("B", "2015-03-31"), ("B", "2015-04-01")])
+
+    def test_overlapping_rows_refused(self):
+        with self.assertRaises(ValueError):
+            self.merge([self.early, self.early.iloc[:1]])
+
+    def test_column_mismatch_refused(self):
+        with self.assertRaises(ValueError):
+            self.merge([self.early, self.late.rename(columns={"v": "w"})])

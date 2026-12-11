@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "description": "Window-level model inputs (src/sm_drydown/prepare/features.py). Allowed inputs follow docs/project_summary.md P5 rule 3.",
+  "rain_source": "chirps",
+  "rain_source_status": "decided 2026-12-08: CHIRPS only, for every product (the rain that selects windows); product forcing rain is never an input. Revised 2026-12-10 (user): the rain inputs come from the rain that selected the windows, so rain-event windows selected by the product's own rain (build_windows.py --rain-source product) take their rain inputs from that rain (build_features.py --rain-source auto, the default); every other window set keeps CHIRPS. The rain inputs have generic names since 2026-12-10 (user): rain_prior_<d>d_mm, rain_0_<H>d_mm, and day_rain_mm / day_rain_cum_mm in window_forcing.parquet (chirps_* before; features.rename_legacy maps older tables)",
+  "window_span_days": 7,
+  "window_span_days_status": "decided 2026-12-09: in-window summaries (product Δs and rates, CHIRPS and PET totals) cover days 0..7 after the window start for every window, from the product and forcing series alone, so no input depends on where the probe's window ends (window length was an input until then). 7 days: the whole of 87% of surface windows (median 6 days) and 98% of the cell-equal scored weight at the surface (79% in the root zone, median 8 days); short enough that the product's rewetting after a short window has ended rarely enters; day 4 (shortest window, min_days 5) stays as the early summary",
+  "antecedent_rain_days": [
+    7
+  ],
+  "antecedent_rain_days_status": "decided 2026-12-09: one CHIRPS total, the 7 days before day 0, chosen by a boosting ablation under the spatial CV folds (fixed params, grouped early stopping): best of 7/30/60 d on L4 surface and root zone (root zone -0.34e-3 RMSE vs none, 95% CI -0.47 to -0.21), tied on NLDAS; earlier D12 used 7, 30 and 60 d",
+  "antecedent_pet_days": [
+    30
+  ],
+  "antecedent_min_valid_fraction": 0.8,
+  "texture_source": "gldas",
+  "texture_source_status": "decided 2026-12-08: GLDAS 0.25 deg soil fractions (Reynolds et al. 2000; scripts/ingest/fetch_gldas_texture.py), available wherever the correction is applied, unlike ISMN metadata. The ISMN-texture sensitivity run was removed on 2026-12-09 (no difference in the earlier comparison); GLDAS is the only soil source",
+  "aridity": [
+    "ai_clim"
+  ],
+  "aridity_status": "decided 2026-12-09: the climatological TerraClimate 1991-2020 P/PET only (ai_clim, scripts/ingest/fetch_terraclimate.py); the 60-day CHIRPS/gridMET P/PET (ai_60d, D14) was dropped with the antecedent-wetness inputs",
+  "slope": null,
+  "slope_status": "decided D15: dropped",
+  "swi_T_days": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    10,
+    15,
+    20,
+    30,
+    40,
+    60
+  ],
+  "swi_T_days_status": "exponential-filter characteristic times (days) precomputed for the L4 root-zone SWI baseline (window_forcing.parquet day_swi_T<T>); the baseline picks T on each training set",
+  "removed_2026_12_09": "window length (n_days) and summaries to the window's last day; product antecedent wetness (wetting before day 0, 30-day mean; antecedent_product_days); ai_60d; SPL4SMLM porosity and wilting point (l4_constants group); the window's start day of year (start_doy_sin, start_doy_cos): no date information is an input",
+  "removed_2026_12_09_design": "decided 2026-12-09: probe centre depth (depth_m) and layer, the 'design' group, are not inputs. The surface depths mostly identified the network (5.08 cm SCAN/SNOTEL, 5.0 cm USCRN/SOILSCAPE/TxSON/CW3E, 2.5 cm PBO_H2O, 5.5-10.5 cm COSMOS), the group was the largest boosting importance (10-13% RMSE rise), and a corrected product has no probe depth. Each layer has its own models (train.py --layers)."
+}

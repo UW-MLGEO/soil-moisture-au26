@@ -1,13 +1,13 @@
 """Exploratory look at the input data: SMAP L4 and NLDAS-2 Noah against ISMN probes, daily and over drydown windows.
 
     pixi run python scripts/explore/explore_inputs.py --points-dir output/gridded_points/2015-2017_apr-oct \
-        [--nldas-file output/gridded_points/2015-04-01_2025-12-31/nldas_daily.csv.gz] \
+        [--nldas-file output/gridded_points/2015-2025/nldas_daily.csv.gz] \
         [--prepared-dir output/drydown_q_prepared] [--states output/reference/cb_2023_us_state_20m.zip] \
         [--windows-dir <points-dir>/windows] [--skip-fits] \
         [--out-dir output/exploratory/inputs_<points-dir name>] [--min-pairs 60] [--timeseries-stations 6]
 
-    # NLDAS only, 2015-2025 all months (an extract without l4_daily.csv.gz):
-    pixi run python scripts/explore/explore_inputs.py --points-dir output/gridded_points/2015-04-01_2025-12-31
+    # 2015-2025, all months, both products (an extract without l4_daily.csv.gz runs NLDAS only):
+    pixi run python scripts/explore/explore_inputs.py --points-dir output/gridded_points/2015-2025
 
 Prerequisites: an extract from scripts/ingest/extract_gridded_points.py (select.json, plus
 l4_daily.csv.gz and/or nldas_daily.csv.gz; layers whose product is missing are left out; --nldas-file can point at another extract's table, which is cut
@@ -18,16 +18,20 @@ scripts/prepare/build_windows.py on the same extract (skipped if --windows-dir h
 Residual = product - probe in m3/m3 on UTC days, absolute units (not the protocol's normalized
 units). Pairs and snow masks: sm_drydown.evaluate.residuals (one surface series per station, the
 0-1 m profile for L4 root zone; NLDAS has no root-zone model, so Noah 40-100 cm is not shown).
-Station metrics need >= --min-pairs matched days. Summary statistics are medians and IQRs across stations.
+Station metrics need >= --min-pairs matched days. Summary statistics (summary.csv, depth_profile.png) are
+cell-equal: stations (or sensors at one nominal depth) sharing a product grid cell are averaged first
+(sm_drydown.prepare.cells), then medians and IQRs are taken across cells. Maps and scatter plots show
+individual stations.
 
 Drydowns (sm_drydown.evaluate.drydowns; windows and normalization as in the protocol in docs/project_summary.md,
-probe vs SMAP L4): per window, absolute (m3/m3) and normalized drops (to the end and at day 4), late
+probe vs each product with windows under --windows-dir, i.e. <windows-dir>/l4 and <windows-dir>/nldas
+from build_windows.py --product): per window, absolute (m3/m3) and normalized drops (to the end and at day 4), late
 drying rates, exponential decay time tau and drydown shape q (drydown-q fits; --skip-fits leaves them
 out, which is much faster). tau and q are reported twice: from every converged fit, and from valid
 fits only (R2 >= 0.7, plus q > 0.01 and theta_star - theta_w >= 0.005 for q); windows are never
-filtered by fit. Product minus probe, as station-equal medians with 95% station-bootstrap
-intervals and Wilcoxon p, overall and broken down by network, land cover, 60-day P/PET at day 0 and L4
-forcing rain inside the window. Windows are chosen on the probe's own decline, which favours windows
+filtered by fit. Product minus probe, as cell-equal medians with 95% cell-bootstrap intervals and
+Wilcoxon p, overall and broken down by season of the window start, network, land cover, 60-day P/PET at
+day 0 and CHIRPS rain inside the window (groups with >= 10 cells). Windows are chosen on the probe's own decline, which favours windows
 where the probe fell more than the product (regression to the mean), so the differences are upper bounds.
 
 Outputs in --out-dir:
@@ -35,10 +39,10 @@ Outputs in --out-dir:
   timeseries.png       probe and product series at one station per network (surface and 0-1 m panels)
   depth_profile.png    every sensor at 5/10/20/50/100 cm against each product layer: bias, ubRMSE, r, anomaly r
   covariates.png       station bias against tree cover, P/PET over the extract and clay fraction, per layer
-  drydown_metrics.png  probe vs L4 station medians of each drydown metric, per layer, with the difference's interval
-  drydown_breakdowns.png  L4 - probe normalized drop and late rate by network, land cover, aridity and L4 rain
+  drydown_<product>_metrics.png     probe vs product station medians of each drydown metric, per layer, with the difference's interval
+  drydown_<product>_breakdowns.png  product - probe normalized drop and late rate by season, network, land cover, aridity and CHIRPS rain
   station_metrics.csv, depth_metrics.csv, summary.csv, daily_matched.csv.gz   the tables behind the daily figures
-  drydown_windows.csv, drydown_summary.csv, drydown_breakdowns.csv            the tables behind the drydown figures
+  drydown_<product>_{windows,summary,breakdowns}.csv                          the tables behind the drydown figures
 """
 
 import argparse
@@ -199,9 +203,9 @@ def fig_depth_profile(dm, out):
     axes[0].set_ylabel("Probe depth (cm)", color=TEXT, fontsize=9)
     axes[0].invert_yaxis()
     axes[0].set_yticks(R.NOMINAL_DEPTHS * 100)
-    n = dm.groupby("nominal_depth_m").sensor_id.nunique()
-    fig.suptitle("Each product layer against every probe depth (median and IQR across sensors; "
-                 + ", ".join(f"{d * 100:.0f} cm n={k}" for d, k in n.items()) + ")", fontsize=9, color=MUTED, x=0.01, ha="left")
+    n = dm.groupby(["nominal_depth_m", "layer"]).size().groupby(level=0).max()
+    fig.suptitle("Each product layer against every probe depth (median and IQR across product cells, sensors in a cell averaged; "
+                 + ", ".join(f"{d * 100:.0f} cm ≤{k} cells" for d, k in n.items()) + ")", fontsize=9, color=MUTED, x=0.01, ha="left")
     handles = [plt.Line2D([], [], color=COLORS[l], lw=2, marker="o", label=l) for l in present]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.07, 1, 0.94))
@@ -238,10 +242,12 @@ DRYDOWN_PANELS = [("drop_m3", "Drop to window end (m³/m³)"), ("drop_s", "Drop 
                   ("tau_days_all", "Decay time τ (days), all converged fits"),
                   ("tau_days_valid", "Decay time τ (days), valid fits only"),
                   ("q_all", "Drydown shape q, all converged fits"), ("q_valid", "Drydown shape q, valid fits only")]
-SERIES = {"probe": ("#191919", "probe"), "product": ("#257de0", "SMAP L4")}
+PRODUCT_STYLE = {"l4": ("#257de0", "SMAP L4", "L4"), "nldas": ("#00b894", "NLDAS-2 Noah", "Noah")}
 
 
-def fig_drydown_metrics(s, out):
+def fig_drydown_metrics(s, out, product="l4"):
+    color, name, short = PRODUCT_STYLE[product]
+    series = {"probe": ("#191919", "probe"), "product": (color, name)}
     layers = [l for l in ("surface", "rootzone") if l in set(s.layer)]
     fig, axes = plt.subplots(1, len(DRYDOWN_PANELS), figsize=(2.6 * len(DRYDOWN_PANELS), 3.6), squeeze=False)
     for ax, (metric, title) in zip(axes[0], DRYDOWN_PANELS):
@@ -249,8 +255,8 @@ def fig_drydown_metrics(s, out):
         g = s[s.metric == metric].set_index("layer").reindex(layers)
         y = np.arange(len(layers))
         for side, dy in (("probe", -0.12), ("product", 0.12)):
-            ax.plot(g[side], y + dy, "o", color=SERIES[side][0], ms=7, mec="white", mew=1.5, label=SERIES[side][1])
-        ax.set_yticks(y, [f"{l}\n(n={int(n)} st.)" if pd.notna(n) else l for l, n in zip(layers, g.stations)], fontsize=8)
+            ax.plot(g[side], y + dy, "o", color=series[side][0], ms=7, mec="white", mew=1.5, label=series[side][1])
+        ax.set_yticks(y, [f"{l}\n({int(n)} cells)" if pd.notna(n) else l for l, n in zip(layers, g.cells)], fontsize=8)
         ax.set_ylim(-0.6, len(layers) - 0.4)
         ax.invert_yaxis()
         ax.set_title(textwrap.fill(title, 24), fontsize=8.5, color=TEXT, loc="left")
@@ -264,18 +270,19 @@ def fig_drydown_metrics(s, out):
         if metric != DRYDOWN_PANELS[0][0]:
             ax.set_yticklabels([])
     axes[0, 0].legend(fontsize=7.5, frameon=False, loc="lower left", bbox_to_anchor=(0, -0.42), ncol=2)
-    fig.suptitle("Probe vs SMAP L4 over drydown windows: station-equal medians; Δ = L4 − probe with 95% station-bootstrap interval",
+    fig.suptitle(f"Probe vs {name} over drydown windows: cell-equal medians; Δ = {short} − probe with 95% cell-bootstrap interval",
                  fontsize=9, color=MUTED, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.02, 1, 0.93))
     fig.savefig(out, dpi=160)
     plt.close(fig)
 
 
-SHORT = {"network": "Network", "landcover": "Land cover", "aridity": "P/PET, 60 d", "l4_rain": "L4 rain in window"}
+SHORT = {"season": "Season", "network": "Network", "landcover": "Land cover", "aridity": "P/PET, 60 d", "chirps_rain": "CHIRPS rain in window"}
 
 
-def fig_drydown_breakdowns(b, out):
-    metrics = [("drop_s", "L4 − probe: normalized drop"), ("rate_late_s", "L4 − probe: normalized late rate (per day)")]
+def fig_drydown_breakdowns(b, out, product="l4"):
+    short = PRODUCT_STYLE[product][2]
+    metrics = [("drop_s", f"{short} − probe: normalized drop"), ("rate_late_s", f"{short} − probe: normalized late rate (per day)")]
     groups = [(col, label) for col, label in D.BREAKDOWNS.items() if col in set(b.breakdown)]
     layers = [l for l in ("surface", "rootzone") if l in set(b.layer)]
     colors = {"surface": "#257de0", "rootzone": "#f47230"}
@@ -298,27 +305,36 @@ def fig_drydown_breakdowns(b, out):
     axes[0].invert_yaxis()
     handles = [plt.Line2D([], [], color=colors[l], marker="o", lw=3, alpha=0.8, label=f"{l}") for l in layers]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, fontsize=8)
-    fig.suptitle("Breakdowns (groups with >= 10 stations; dot = station-equal median, bar = 95% station-bootstrap interval)",
+    fig.suptitle("Breakdowns (groups with >= 10 product cells; dot = cell-equal median, bar = 95% cell-bootstrap interval)",
                  fontsize=9, color=MUTED, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.04, 1, 0.96))
     fig.savefig(out, dpi=160)
     plt.close(fig)
 
 
-def drydowns(windows_dir, pet, out, fits=True):
-    """The drydown part: per-window metrics, summary and breakdowns, and their figures."""
+def window_dirs(windows_dir):
+    """{product: folder} for the windows under windows_dir: one subfolder per product (build_windows
+    --product), or an older single L4 folder holding windows.parquet itself."""
+    found = {k: windows_dir / k for k in PRODUCT_STYLE if (windows_dir / k / "windows.parquet").exists()}
+    if not found and (windows_dir / "windows.parquet").exists():
+        found = {"l4": windows_dir}
+    return found
+
+
+def drydowns(windows_dir, pet, out, product="l4", fits=True):
+    """The drydown part for one product: per-window metrics, summary and breakdowns, and their figures."""
     w = pd.read_parquet(windows_dir / "windows.parquet")
     d = pd.read_parquet(windows_dir / "window_days.parquet")
     pairs = pd.read_csv(windows_dir / "pairs.csv")
     m = D.window_table(w, d, pairs, pet, fits=fits)
-    m.to_csv(out / "drydown_windows.csv", index=False)
+    m.to_csv(out / f"drydown_{product}_windows.csv", index=False)
     metrics = D.METRICS if fits else [k for k in D.METRICS if k not in D.FIT_METRICS]
-    s = D.summary(m, metrics)
-    s.to_csv(out / "drydown_summary.csv", index=False)
-    b = D.breakdowns(m)
-    b.to_csv(out / "drydown_breakdowns.csv", index=False)
-    fig_drydown_metrics(s, out / "drydown_metrics.png")
-    fig_drydown_breakdowns(b, out / "drydown_breakdowns.png")
+    s = D.summary(m, metrics).assign(dataset=product)  # summary's own "product" column holds the product medians
+    s.to_csv(out / f"drydown_{product}_summary.csv", index=False)
+    b = D.breakdowns(m).assign(dataset=product)
+    b.to_csv(out / f"drydown_{product}_breakdowns.csv", index=False)
+    fig_drydown_metrics(s, out / f"drydown_{product}_metrics.png", product)
+    fig_drydown_breakdowns(b, out / f"drydown_{product}_breakdowns.png", product)
     return s
 
 
@@ -331,7 +347,7 @@ def main():
     p.add_argument("--out-dir", type=Path)
     p.add_argument("--min-pairs", type=int, default=60)
     p.add_argument("--timeseries-stations", type=int, default=6)
-    p.add_argument("--windows-dir", type=Path, help="default <points-dir>/windows")
+    p.add_argument("--windows-dir", type=Path, help="default <points-dir>/windows (one subfolder per product)")
     p.add_argument("--skip-fits", action="store_true", help="leave out the tau and q fits (much faster)")
     a = p.parse_args()
     out = a.out_dir or DATA_ROOT / "exploratory" / f"inputs_{a.points_dir.name}"
@@ -339,28 +355,31 @@ def main():
     proto = load_protocol()
 
     meta, stations, day, products, pet = load(a.points_dir, a.nldas_file or a.points_dir / "nldas_daily.csv.gz", a.prepared_dir)
-    products = R.mask_snow(products, proto["masks"]["l4_snow_mass_max_kg_m2"])
+    products = R.mask_snow(products, proto)
     probes = R.station_probe_series(day, proto)
     daily = probes.merge(products, on=["station_id", "date"], how="inner")
     daily.to_csv(out / "daily_matched.csv.gz", index=False)
     sm = R.station_metrics(daily, a.min_pairs).merge(stations, on="station_id", how="left")
     sm.to_csv(out / "station_metrics.csv", index=False)
-    dm = R.depth_metrics(day, products, a.min_pairs)
+    dm = R.depth_metrics(day, products, a.min_pairs).merge(stations[["station_id", "lat_deg", "lon_deg"]],
+                                                             on="station_id", how="left")
     dm.to_csv(out / "depth_metrics.csv", index=False)
-    summary = R.summarize(sm)
+    summary = R.summarize(R.cell_means(sm))  # cell-equal: stations sharing a product cell are averaged first
     summary.to_csv(out / "summary.csv")
 
     fig_maps(sm, maps.conus_states(a.states), out / "maps_bias.png")
     fig_timeseries(daily, sm, stations, out / "timeseries.png", a.timeseries_stations)
-    fig_depth_profile(dm, out / "depth_profile.png")
+    fig_depth_profile(R.cell_means(dm, by=("layer", "nominal_depth_m")), out / "depth_profile.png")
     fig_covariates(sm, out / "covariates.png")
     windows_dir = a.windows_dir or a.points_dir / "windows"
-    dry = drydowns(windows_dir, pet, out, fits=not a.skip_fits) if (windows_dir / "windows.parquet").exists() else None
+    found = window_dirs(windows_dir)
+    dry = (pd.concat([drydowns(folder, pet, out, product, fits=not a.skip_fits) for product, folder in found.items()],
+                     ignore_index=True) if found else None)
     (out / "manifest.json").write_text(json.dumps({
         "points_dir": str(a.points_dir), "nldas_file": str(a.nldas_file or a.points_dir / "nldas_daily.csv.gz"),
         "window": [meta["start"], meta["stop"]], "months": meta.get("months"), "min_pairs": a.min_pairs,
         "l4_doi": L4_DOI, "stations_per_layer": sm.groupby("layer").size().to_dict(),
-        "windows_dir": str(windows_dir) if dry is not None else None, "fits": not a.skip_fits}, indent=2))
+        "windows": {k: str(v) for k, v in found.items()}, "fits": not a.skip_fits}, indent=2))
     print(f"window {meta['start']} to {meta['stop']} (months {meta.get('months') or 'all'})")
     print(summary.to_string())
     if dry is not None:

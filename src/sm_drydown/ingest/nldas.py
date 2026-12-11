@@ -162,3 +162,9 @@ def daily_mean(values: pd.Series, min_hours: int = MIN_HOURS_PER_DAY) -> pd.Seri
     valid = values.dropna()
     grouped = valid.groupby(valid.index.tz_convert(None).normalize())
     return grouped.mean()[grouped.count() >= min_hours]
+
+
+def daily_total(values: pd.Series, min_hours: int = MIN_HOURS_PER_DAY) -> pd.Series:
+    """UTC-day totals of an hourly accumulation (e.g. Rainf, kg m-2 per hour = mm), for days with >= ``min_hours``
+    non-missing hours: the mean of the valid hours times 24, so a day missing a few hours is not undercounted."""
+    return daily_mean(values, min_hours) * 24.0

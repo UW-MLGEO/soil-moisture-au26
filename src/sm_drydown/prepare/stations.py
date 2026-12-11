@@ -1,7 +1,7 @@
 """Numeric ISMN station IDs for drydown-q stations, from the approved ISMN selection.
 
-drydown-q names a station "network/station"; config/spatial_partitions.json and the ISMN API key
-stations by a numeric ISMN station ID. match_stations links the two by network and station name
+drydown-q names a station "network/station"; the ISMN API keys stations by a numeric ISMN
+station ID. match_stations links the two by network and station name
 (letters and digits only, case ignored) and checks the match on coordinates (degrees, WGS84).
 """
 

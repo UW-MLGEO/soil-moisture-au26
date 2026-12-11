@@ -8,22 +8,24 @@ Pairs follow the protocol (docs/project_summary.md P2; thresholds from config/dr
 - root-zone series: the station's 0-1 m trapezoid profile (>= 3 depths spanning <= 0.10 m to
   >= 0.50 m; NaN on days any depth is missing); paired with SMAP L4 root zone (0-100 cm).
 
-Snow masks are per product: L4 days with snow_mass > 0 are dropped for the L4 layers, Noah days with
-SWE > 0 for Noah. Residual = product - probe (m3/m3) on UTC days.
+Snow masks are per product (config products block): L4 days with snow_mass > its snow_max (0) are
+dropped for the L4 layers, Noah days with SWE > its snow_max (0) for Noah. Residual = product - probe (m3/m3) on UTC days.
 """
 
 import numpy as np
 import pandas as pd
 
+from sm_drydown.prepare.cells import cell_ids
 from sm_drydown.prepare.windows import profile_mean
 
 # label -> (product column, probe column, snow column of the same product)
 LAYERS = {"L4 surface 0-5 cm": ("l4_sm_surface", "probe_surface", "l4_snow_mass"),
           "L4 root zone 0-100 cm": ("l4_sm_rootzone", "probe_rootzone", "l4_snow_mass"),
           "Noah 0-10 cm": ("nldas_sm_0_10", "probe_surface", "nldas_swe")}
+LAYER_PRODUCT = {"L4 surface 0-5 cm": "l4", "L4 root zone 0-100 cm": "l4", "Noah 0-10 cm": "nldas"}
+METRIC_COLUMNS = ["bias", "ubrmse", "r", "anom_r", "sd_ratio"]
 NOMINAL_DEPTHS = np.array([0.05, 0.10, 0.20, 0.50, 1.00])
 DEPTH_TOLERANCE_M = 0.03     # a sensor counts at a nominal depth if its centre is within this
-REPLICATE_TOLERANCE_M = 0.01  # sensors this close to the shallowest depth are replicates of it
 
 
 def station_probe_series(day: pd.DataFrame, p: dict) -> pd.DataFrame:
@@ -38,7 +40,7 @@ def station_probe_series(day: pd.DataFrame, p: dict) -> pd.DataFrame:
         shallow = g[g.depth_m <= s_cfg["probe_max_depth_m"]]
         if len(shallow):
             top = shallow.depth_m.min()
-            reps = shallow[shallow.depth_m <= top + REPLICATE_TOLERANCE_M]
+            reps = shallow[shallow.depth_m <= top + s_cfg["replicate_tolerance_m"]]
             rec["probe_surface"] = reps.groupby("date").theta_m3m3.mean()
             rec["surface_depth_m"] = top
         else:
@@ -54,12 +56,14 @@ def station_probe_series(day: pd.DataFrame, p: dict) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
-def mask_snow(products: pd.DataFrame, snow_max: float = 0.0) -> pd.DataFrame:
-    """Blank each product's soil moisture on its own snow days (L4 snow_mass, Noah SWE > snow_max)."""
+def mask_snow(products: pd.DataFrame, p: dict | None = None) -> pd.DataFrame:
+    """Blank each product's soil moisture on its own snow days (L4 snow_mass, Noah SWE above the product's
+    snow_max in p["products"]; 0 without p). Missing snow values count as no snow."""
+    limits = {spec["snow_column"]: spec["snow_max"] for spec in p["products"].values()} if p else {}
     out = products.copy()
     for column, _, snow in LAYERS.values():
         if column in out and snow in out:
-            out.loc[out[snow].fillna(0) > snow_max, column] = np.nan
+            out.loc[out[snow].fillna(0) > limits.get(snow, 0.0), column] = np.nan
     return out
 
 
@@ -118,12 +122,29 @@ def depth_metrics(day: pd.DataFrame, products: pd.DataFrame, min_pairs: int) -> 
     return pd.DataFrame(rows)
 
 
+def cell_means(table: pd.DataFrame, by=("layer",)) -> pd.DataFrame:
+    """Each metric averaged over the stations (or sensors) in the same product cell, one row per cell and
+    `by` key: the cell-equal unit for summaries (sm_drydown.prepare.cells). table: station_id, layer,
+    lat_deg, lon_deg, the `by` columns and METRIC_COLUMNS; the product follows the layer (LAYER_PRODUCT).
+    Adds stations = the number of stations averaged."""
+    t = table.copy()
+    t["cell_id"] = ""
+    for layer, idx in t.groupby("layer").indices.items():
+        t.loc[t.index[idx], "cell_id"] = cell_ids(t.lat_deg.iloc[idx], t.lon_deg.iloc[idx], LAYER_PRODUCT[layer])
+    keys = [*by, "cell_id"]
+    g = t.groupby(keys)
+    out = g[[c for c in METRIC_COLUMNS if c in t]].mean()
+    out["stations"] = g.station_id.nunique()
+    return out.reset_index()
+
+
 def summarize(sm: pd.DataFrame) -> pd.DataFrame:
-    """Median and interquartile range across stations of each metric, per layer."""
+    """Median and interquartile range across rows (stations, or cells after cell_means) of each metric,
+    per layer; the count column is named cells or stations accordingly."""
     cols = ["bias", "ubrmse", "r", "anom_r", "sd_ratio"]
     g = sm.groupby("layer")[cols]
     out = pd.concat({"median": g.median(), "q25": g.quantile(0.25), "q75": g.quantile(0.75)}, axis=1)
     out.columns = [f"{m}_{s}" for s, m in out.columns]
     out = out[[f"{m}_{s}" for m in cols for s in ("median", "q25", "q75")]]
-    out.insert(0, "stations", sm.groupby("layer").size())
+    out.insert(0, "cells" if "cell_id" in sm else "stations", sm.groupby("layer").size())
     return out.reindex([l for l in LAYERS if l in out.index]).round(3)

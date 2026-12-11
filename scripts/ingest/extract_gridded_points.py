@@ -19,17 +19,39 @@ static SPL4SMLM model constants (porosity, wilting point, ...) at each station's
     pixi run python scripts/ingest/extract_gridded_points.py land-constants --out-dir $OUT \
         [--cache-dir output/smap_l4_land_constants]
 
-    # the 2015-2025 extract, read growing season first (2015-2017), then the rest, sharing one cache:
-    pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-04-01 --stop 2025-12-31 \
-        --out-dir output/gridded_points/2015-04-01_2025-12-31 --nldas-networks COSMOS
-    # NLDAS for the surface model at every station with a surface probe (0-10 cm and SWE only; the
-    # 40-100 cm layer is not modelled), reusing the cached Giovanni requests of the first 168 stations:
+    # The full-year 2015-2025 extract (output/gridded_points/2015-2025), exactly as built. NLDAS was fetched
+    # in two parts and merged, so its table starts on 2015-01-01; L4 starts on 2015-03-31 (the SMAP record).
+    # 1. NLDAS April 2015-2025 (0-10 cm and SWE, every station with a surface probe). This select defines
+    #    the 1,210 stations:
     pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-04-01 --stop 2025-12-31 \
         --out-dir output/gridded_points/2015-04-01_2025-12-31 --nldas-networks COSMOS --nldas-all-surface
     pixi run python scripts/ingest/extract_gridded_points.py fetch --out-dir output/gridded_points/2015-04-01_2025-12-31 \
+        --skip-l4 --nldas-workers 8
+    # 2. NLDAS January-March 2015, same stations:
+    pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-01-01 --stop 2015-03-31 \
+        --out-dir output/gridded_points/2015-01-01_2015-03-31 --stations-from output/gridded_points/2015-04-01_2025-12-31
+    pixi run python scripts/ingest/extract_gridded_points.py fetch --out-dir output/gridded_points/2015-01-01_2015-03-31 \
         --skip-l4 --nldas-variables SoilM_0_10cm SWE
+    # 3. The full-year folder: L4, the merged NLDAS table (scripts/ingest/merge_points.py) and the L4 land constants:
+    pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-03-31 --stop 2025-12-31 \
+        --out-dir output/gridded_points/2015-2025 --stations-from output/gridded_points/2015-04-01_2025-12-31
+    pixi run python scripts/ingest/extract_gridded_points.py fetch --out-dir output/gridded_points/2015-2025 \
+        --cache-dir output/gridded_points/cache --skip-nldas --l4-workers 16
+    pixi run python scripts/ingest/merge_points.py --product nldas --out-dir output/gridded_points/2015-2025 \
+        --parts output/gridded_points/2015-01-01_2015-03-31 output/gridded_points/2015-04-01_2025-12-31
+    pixi run python scripts/ingest/extract_gridded_points.py land-constants --out-dir output/gridded_points/2015-2025
+    # A one-pass select (--start 2015-03-31 --stop 2025-12-31 --nldas-networks COSMOS --nldas-all-surface) gives
+    # the same 1,210 stations, but its NLDAS fetch would start on 2015-03-31 and miss January-March 2015.
+    # 4. NLDAS rainfall (Rainf, 2015-2025, same stations), in a folder of its own so nldas_daily.csv.gz of the
+    #    soil-moisture extract is not replaced; the Giovanni CSVs go to the shared cache:
+    pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-01-01 --stop 2025-12-31 \
+        --out-dir output/gridded_points/2015-2025_nldas_rainf --stations-from output/gridded_points/2015-2025
+    pixi run python scripts/ingest/extract_gridded_points.py fetch --out-dir output/gridded_points/2015-2025_nldas_rainf \
+        --cache-dir output/gridded_points/cache --skip-l4 --nldas-variables Rainf --nldas-workers 8
+
+    # The earlier April-October 2015-2017 extract, on the same stations:
     pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-04-01 --stop 2017-10-31 --months 4-10 \
-        --out-dir output/gridded_points/2015-2017_apr-oct --stations-from output/gridded_points/2015-04-01_2025-12-31
+        --out-dir output/gridded_points/2015-2017_apr-oct --stations-from output/gridded_points/2015-2025
 
 Prerequisites: for `select`, output/drydown_q_prepared/{sensors,station_day}.parquet (drydown-q's
 prepared tables, copied from s3://gaia/ml4geo_sm_drydown/drydown-q/morgan2025-pet_gridmet/0e8d3040787f/prepared/);
@@ -56,7 +78,9 @@ Products (UTC days; a day needs >= 6 of 8 L4 3-hourly means, >= 20 of 24 NLDAS h
   equal the mean). Read through each granule's DMR++ index as HTTP byte ranges (no HDF5 download).
 - NLDAS-2 Noah NLDAS_NOAH0125_H v2.0 (DOI 10.5067/T4OW83T8EXDO), nearest 0.125 deg cell, via
   Harmony's Giovanni time-series service: SoilM_0_10cm, SoilM_40_100cm (kg m-2 divided by layer
-  depth in mm, giving m3/m3) and SWE (kg m-2).
+  depth in mm, giving m3/m3) and SWE (kg m-2); on request (--nldas-variables Rainf, not fetched by
+  default) Rainf, the liquid part of the NLDAS-2 forcing precipitation (kg m-2 per hour), as the UTC-day
+  total in nldas_rainf_mm (mm/day; the mean of the >= 20 valid hours times 24).
 - SMAP L4 land-model constants SPL4SMLM v008 (DOI 10.5067/PXQIBL2ALDZD), same 9 km cell: porosity
   and wilting point (m3/m3), surface/root-zone/profile layer thickness (m), sand and clay
   fraction, elevation (m), land fraction. Static; one 53 MB file, MD5-checked against CMR.
@@ -85,7 +109,8 @@ from sm_drydown.utils import paths
 
 L4_VARIABLES = l4.L4_VARIABLES
 NLDAS_LAYERS_MM = {"SoilM_0_10cm": 100.0, "SoilM_40_100cm": 600.0}  # 10-40 cm is not offered by Giovanni (HTTP 404)
-NLDAS_VARIABLES = (*NLDAS_LAYERS_MM, "SWE")
+NLDAS_VARIABLES = (*NLDAS_LAYERS_MM, "SWE")  # the default request
+NLDAS_TOTALS = ("Rainf",)  # hourly accumulations, summed per day; requested only by name
 BATCH = 64
 SURFACE_MAX_M = 0.105  # probe centre depth paired with surface layers (docs/project_summary.md P2)
 
@@ -185,7 +210,8 @@ def l4_daily_from_cache(folder: Path, ids, cell_of: dict) -> pd.DataFrame:
 
 def fetch_nldas(cache: Path, stations: pd.DataFrame, start, stop, workers: int, months=None,
                 variables=NLDAS_VARIABLES) -> pd.DataFrame:
-    """Daily NLDAS Noah layer soil moisture (m3/m3) and SWE (mm) at the NLDAS subset, via Giovanni."""
+    """Daily NLDAS Noah layer soil moisture (m3/m3), SWE (mm) and, when requested, rainfall (mm/day) at the
+    NLDAS subset, via Giovanni."""
     t0, t1 = datetime.fromisoformat(start), datetime.fromisoformat(f"{stop}T23:59:59")
     jobs = [(r.station_id, r.lat_deg, r.lon_deg, v) for r in stations[stations.nldas].itertuples() for v in variables]
     print(f"NLDAS: {len(jobs)} Giovanni requests", flush=True)
@@ -208,7 +234,7 @@ def fetch_nldas(cache: Path, stations: pd.DataFrame, start, stop, workers: int, 
         values = frame.set_index("time_utc")["value"]
         if variable in NLDAS_LAYERS_MM:
             values = values / NLDAS_LAYERS_MM[variable]
-        out = nldas.daily_mean(values)
+        out = nldas.daily_total(values) if variable in NLDAS_TOTALS else nldas.daily_mean(values)
         return pd.DataFrame({"station_id": sid, "date": out.index, "variable": variable, "value": out.values})
 
     frames, done = [], 0
@@ -221,8 +247,8 @@ def fetch_nldas(cache: Path, stations: pd.DataFrame, start, stop, workers: int, 
                 print(f"NLDAS: {done}/{len(jobs)}", flush=True)
     long = pd.concat(frames, ignore_index=True)
     wide = long.pivot_table(index=["station_id", "date"], columns="variable", values="value").reset_index()
-    return wide.rename(columns={"SoilM_0_10cm": "nldas_sm_0_10",
-                                "SoilM_40_100cm": "nldas_sm_40_100", "SWE": "nldas_swe"})
+    return wide.rename(columns={"SoilM_0_10cm": "nldas_sm_0_10", "SoilM_40_100cm": "nldas_sm_40_100",
+                                "SWE": "nldas_swe", "Rainf": "nldas_rainf_mm"})
 
 
 def write_partial(out_dir: Path, partial: Path, meta: dict, stations: pd.DataFrame, cache: Path):
@@ -293,8 +319,9 @@ def main():
     fet.add_argument("--nldas-workers", type=int, default=8)
     fet.add_argument("--skip-l4", action="store_true")
     fet.add_argument("--skip-nldas", action="store_true")
-    fet.add_argument("--nldas-variables", nargs="*", default=list(NLDAS_VARIABLES), choices=list(NLDAS_VARIABLES),
-                     help="Giovanni variables to request (e.g. SoilM_0_10cm SWE for the surface model only)")
+    fet.add_argument("--nldas-variables", nargs="*", default=list(NLDAS_VARIABLES), choices=[*NLDAS_VARIABLES, *NLDAS_TOTALS],
+                     help="Giovanni variables to request (e.g. SoilM_0_10cm SWE for the surface model only; "
+                          "Rainf for rainfall)")
     fet.add_argument("--cache-dir", type=Path, help="default <out-dir>/cache; share one across windows")
     par = sub.add_parser("partial", help="while fetch runs: L4 daily from cached granules up to the last complete day, "
                                          "as a points dir of its own")
