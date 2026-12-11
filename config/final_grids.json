@@ -1,0 +1,362 @@
+{
+  "note": "Starting grids of the final models (docs/project_summary.md \"Final models\"; docs/tuning_execution_plan.md \u00a710): for each dataset and tuned model, every value its tuned CV run on the CHIRPS windows searched (tuning.csv, grid extensions included), plus the values of any grid parameter the CV run did not tune (batch_size, added 2026-12-11) from the model's config. boosting and boosting_no_covariates start from the same grid, the union of what either searched; sequence_lstm_no_covariates starts from sequence_lstm's (it had no CV run).",
+  "created": "2026-12-11",
+  "cv_runs": {
+    "nldas_surface": "2015-2025_nldas_rainwin10e2_cv",
+    "l4_surface": "2015-2025_l4_rainwin10e2_cv_layer-surface",
+    "l4_rootzone": "2015-2025_l4_rainwin10e2_cv_layer-rootzone"
+  },
+  "sources": {
+    "boosting": [
+      "boosting",
+      "boosting_no_covariates"
+    ],
+    "boosting_no_covariates": [
+      "boosting",
+      "boosting_no_covariates"
+    ],
+    "parametric_end_to_end": [
+      "parametric_end_to_end"
+    ],
+    "sequence_lstm": [
+      "sequence_lstm"
+    ],
+    "sequence_lstm_no_covariates": [
+      "sequence_lstm"
+    ]
+  },
+  "grids": {
+    "nldas_surface": {
+      "boosting": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          7,
+          15,
+          31,
+          64
+        ],
+        "min_samples_leaf": [
+          20,
+          100,
+          500,
+          2500
+        ]
+      },
+      "boosting_no_covariates": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          7,
+          15,
+          31,
+          64
+        ],
+        "min_samples_leaf": [
+          20,
+          100,
+          500,
+          2500
+        ]
+      },
+      "parametric_end_to_end": {
+        "lr": [
+          0.001,
+          0.003,
+          0.01,
+          0.03,
+          0.1
+        ],
+        "hidden": [
+          32,
+          64
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm_no_covariates": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      }
+    },
+    "l4_surface": {
+      "boosting": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          7,
+          15,
+          31
+        ],
+        "min_samples_leaf": [
+          20,
+          100,
+          500,
+          2500
+        ]
+      },
+      "boosting_no_covariates": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          7,
+          15,
+          31
+        ],
+        "min_samples_leaf": [
+          20,
+          100,
+          500,
+          2500
+        ]
+      },
+      "parametric_end_to_end": {
+        "lr": [
+          0.001,
+          0.003,
+          0.01,
+          0.03,
+          0.1
+        ],
+        "hidden": [
+          32,
+          64
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm_no_covariates": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      }
+    },
+    "l4_rootzone": {
+      "boosting": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          3,
+          7,
+          15,
+          31
+        ],
+        "min_samples_leaf": [
+          20,
+          100
+        ]
+      },
+      "boosting_no_covariates": {
+        "learning_rate": [
+          0.01,
+          0.02,
+          0.05,
+          0.1
+        ],
+        "max_leaf_nodes": [
+          3,
+          7,
+          15,
+          31
+        ],
+        "min_samples_leaf": [
+          20,
+          100
+        ]
+      },
+      "parametric_end_to_end": {
+        "lr": [
+          0.0003,
+          0.001,
+          0.003,
+          0.01,
+          0.03
+        ],
+        "hidden": [
+          8,
+          16,
+          32,
+          64
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      },
+      "sequence_lstm_no_covariates": {
+        "lr": [
+          3e-05,
+          0.0001,
+          0.0003,
+          0.001,
+          0.003
+        ],
+        "hidden": [
+          16,
+          32,
+          64,
+          128
+        ],
+        "epochs": [
+          20,
+          40,
+          80,
+          160
+        ],
+        "batch_size": [
+          64,
+          256,
+          1024
+        ]
+      }
+    }
+  }
+}

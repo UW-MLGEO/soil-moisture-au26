@@ -1,0 +1,21 @@
+{
+  "family": "swi",
+  "description": "Exponential-filter baseline for the L4 root zone (src/sm_drydown/models/swi.py): \u0394s_hat = a\u00b7\u0394SWI_T of the L4 surface series, T picked on the training rows, gain a by weighted least squares; surface rows get \u0394s_product (score the root-zone stratum only).",
+  "groups": [],
+  "params": {
+    "T_days": [
+      1,
+      2,
+      3,
+      5,
+      7,
+      10,
+      15,
+      20,
+      30,
+      40,
+      60
+    ],
+    "fit_gain": true
+  }
+}

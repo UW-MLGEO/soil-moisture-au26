@@ -1,0 +1,25 @@
+# GPU pilot for the final LSTM tuning (docs/tuning_execution_plan.md §10.5 step 3): 2 RTX 6000s on the ml4ml
+# group's own gpu-rtx6k allocation (not preemptible), 8 CPUs, 30 min hard limit. Runs scripts/hpc/gpu_pilot.sh.
+#   TUNE_BASE=/gscratch/scrubbed/<netid>/sm-drydown/final-2026-12-11 bash scripts/hpc/sync_to_klone.sh
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-pilot ../soil-moisture-au26/scripts/hpc/sky_gpu_pilot.yaml -d -y
+#   then: rsync -a klone-login:<TUNE_BASE>/pilot/ output/benchmarks/lstm/klone_pilot/ ; pixi run sky down smdd-pilot -y
+resources:
+  infra: slurm/klone/gpu-rtx6k
+  accelerators: RTX6K:2
+  cpus: 8
+  memory: 64
+
+envs:
+  PILOT_TIMING_ONLY: "0"   # 1: only the timing step (rerun of 2026-12-11 with a warm-up fit)
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: gpu-rtx6k-ml4ml
+      time: "0:30:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"
+  bash "$TUNE_BASE/repo/scripts/hpc/gpu_pilot.sh" 2>&1 | tee -a "$TUNE_BASE/logs/pilot_$(date -u +%Y%m%dT%H%M%SZ).log"

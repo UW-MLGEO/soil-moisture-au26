@@ -1,0 +1,27 @@
+# Final LSTM models (docs/tuning_execution_plan.md §10): all 8 RTX 6000s of the ml4ml group's gpu-rtx6k node (user,
+# 2026-12-11; not preemptible), the whole node's 40 CPUs (user, 2026-12-11: 13 cores per dataset, 6 grid workers
+# per model: 36 concurrent fits, 4-5 per GPU), 320 GB, 8 h limit. Runs scripts/hpc/final_job.sh
+# with JOB=gpu. Tune and fit only. Launch after the code is synced (scripts/hpc/sync_to_klone.sh with TUNE_BASE):
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-final-gpu ../soil-moisture-au26/scripts/hpc/sky_final_gpu.yaml -d -y
+#   then fetch the run dirs and: pixi run sky down smdd-final-gpu -y
+resources:
+  infra: slurm/klone/gpu-rtx6k
+  accelerators: RTX6K:8
+  cpus: 40
+  memory: 320
+
+envs:
+  JOB: gpu
+  TUNE_CORES: "39"
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: gpu-rtx6k-ml4ml
+      time: "8:00:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"
+  bash "$TUNE_BASE/repo/scripts/hpc/final_job.sh" 2>&1 | tee -a "$TUNE_BASE/logs/final_gpu_$(date -u +%Y%m%dT%H%M%SZ).log"

@@ -1,0 +1,25 @@
+# One RTX 6000 on the ml4ml group's own gpu-rtx6k allocation (not preemptible), 30 min hard limit.
+# As run 2026-12-11 (job 44048051, 17 min 27 s; docs/compute_table.md):
+#   B=/gscratch/scrubbed/<netid>/sm-drydown/gpu-test-2026-12-11
+#   rsync -a scripts/benchmark/lstm/{common,bench,cuda_check}.py scripts/benchmark/lstm/run_gpu_test.sh \
+#       output/benchmarks/lstm/tensors_fold1.{pt,json} klone-login:$B/
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-gpu <this file> -d -y ; then: pixi run sky down smdd-gpu -y
+#   rsync -a klone-login:$B/results/ output/benchmarks/lstm/klone_rtx6000/
+resources:
+  infra: slurm/klone/gpu-rtx6k
+  accelerators: RTX6K:1
+  cpus: 4
+  memory: 32
+
+envs:
+  BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/gpu-test-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: gpu-rtx6k-ml4ml
+      time: "0:30:00"
+
+run: |
+  : "${BASE:=/gscratch/scrubbed/$USER/sm-drydown/gpu-test-2026-12-11}"; export BASE
+  bash "$BASE/run_gpu_test.sh" 2>&1 | tee -a "$BASE/run_$(date -u +%Y%m%dT%H%M%SZ).log"

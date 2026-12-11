@@ -1,0 +1,56 @@
+{
+  "family": "sequence",
+  "description": "Sequence model (src/sm_drydown/models/neural.py, SequenceModel): a forward (causal) LSTM over window days on broadcast window inputs plus per-day product s(t), \u0394s(t), CHIRPS and PET (window_forcing.parquet); \u0394s_hat(t) = y(t) - y(0). Bidirectional until 2026-12-09 (it saw where the probe's window ends).",
+  "groups": [
+    "product",
+    "rain_antecedent",
+    "rain_window",
+    "pet",
+    "aridity",
+    "vegetation",
+    "soil",
+    "window_extent"
+  ],
+  "params": {
+    "hidden": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 80,
+    "batch_size": 256,
+    "seed": 0,
+    "day_inputs": [
+      "product_s",
+      "product_ds",
+      "day_rain_mm",
+      "day_pet_mm",
+      "day_rain_cum_mm",
+      "day_pet_cum_mm"
+    ],
+    "bidirectional": false
+  },
+  "grid": {
+    "lr": [
+      0.0003,
+      0.001,
+      0.003
+    ],
+    "hidden": [
+      32,
+      64
+    ],
+    "epochs": [
+      80,
+      160
+    ],
+    "batch_size": [
+      64,
+      256,
+      1024
+    ]
+  },
+  "batch_size_note": "batch_size (windows per Adam step) added to the grid 2026-12-11 (user): it was fixed at 256 in the tuned CHIRPS-window runs. 64, 256, 1024 step x4 around it; with lr and epochs it sets how many and how noisy the updates are. The grid-edge rule extends it like any integer parameter",
+  "tuning": "params are the base values; each grid combination is scored inside every training set (sm_drydown.models.tuning: spatial-block inner folds, or the last 2 training years in the temporal check) and the best is refitted on the whole training set; train.py --no-tune uses params as they are",
+  "grid_status": "learning rates widened 2026-12-09 (boosting chose the grid's low edge 0.05 in most fits; end-to-end the high edge 0.003, the LSTM the low edge 0.001)",
+  "groups_note": "window_extent (window_n_days, window_product_s_end) exists only for product-selected windows (window.method product_decline); probe-selected features have no such columns",
+  "epochs_note": "raised from 40 to 80 on 2026-12-10 (user); epochs [80, 160] added to the grid the same day (plan approved), so the inner folds decide and the grid-edge rule (scripts/models/tune_cv.py) extends it if 160 wins"
+}

@@ -1,0 +1,39 @@
+{
+  "family": "parametric_two_stage",
+  "description": "Two-stage physics-constrained drydown (src/sm_drydown/models/parametric.py): q_stage2 fits to training probe windows in normalized units (s_w = 0), parameters regressed on window inputs. Same model with labels from valid fits only; parametric_two_stage uses every converged fit. Report both.",
+  "groups": [
+    "product",
+    "rain_antecedent",
+    "rain_window",
+    "pet",
+    "aridity",
+    "vegetation",
+    "soil",
+    "window_extent"
+  ],
+  "fits": "valid",
+  "params": {
+    "max_iter": 200,
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 30,
+    "l2_regularization": 0.0,
+    "random_state": 0
+  },
+  "grid": {
+    "learning_rate": [
+      0.05,
+      0.1
+    ],
+    "max_leaf_nodes": [
+      15,
+      31
+    ],
+    "min_samples_leaf": [
+      20,
+      100
+    ]
+  },
+  "tuning": "params are the base values; each grid combination is scored inside every training set (sm_drydown.models.tuning: spatial-block inner folds, or the last 2 training years in the temporal check) and the best is refitted on the whole training set; train.py --no-tune uses params as they are",
+  "groups_note": "window_extent (window_n_days, window_product_s_end) exists only for product-selected windows (window.method product_decline); probe-selected features have no such columns"
+}

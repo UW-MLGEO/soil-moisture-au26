@@ -1,0 +1,27 @@
+# Final CPU models (docs/tuning_execution_plan.md §10): references, boosting, boosting_no_covariates and the end-to-end
+# MLP, the three datasets at once on one ckpt-all node (preemptible), 40 CPUs (13 per dataset: 4 grid workers per
+# model), 128 GB, 4 h limit. Runs
+# scripts/hpc/final_job.sh with JOB=cpu. Tune and fit only. After a preemption, relaunch the same command: the
+# driver resumes (finished models are skipped).
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-final-cpu ../soil-moisture-au26/scripts/hpc/sky_final_cpu.yaml -d -y
+#   then fetch the run dirs and: pixi run sky down smdd-final-cpu -y
+resources:
+  infra: slurm/klone/ckpt-all
+  cpus: 40
+  memory: 128
+
+envs:
+  JOB: cpu
+  TUNE_CORES: "39"
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: ckpt-ml4ml
+      time: "4:00:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"
+  bash "$TUNE_BASE/repo/scripts/hpc/final_job.sh" 2>&1 | tee -a "$TUNE_BASE/logs/final_cpu_$(date -u +%Y%m%dT%H%M%SZ).log"

@@ -1,0 +1,48 @@
+# SkyPilot task: the tuned CV run on the CHIRPS windows, one Klone node per dataset (docs/tuning_execution_plan.md).
+#
+#   bash scripts/hpc/sync_to_klone.sh
+#   cd ../skypilot-hyak
+#   # as run 2026-12-10: one single-node cluster per dataset (a 3-node request waited 30+ min for nodes):
+#   pixi run sky launch -c smdd-l4rz ../soil-moisture-au26/scripts/hpc/sky_tune.yaml --num-nodes 1 \
+#       --env DATASET=l4_rootzone -d -y          # likewise smdd-nldas nldas_surface, smdd-l4s l4_surface
+#   # rerun or resume on a cluster that is already up (no new allocation, no runtime setup):
+#   pixi run sky exec smdd-l4rz .../sky_tune.yaml --num-nodes 1 --env DATASET=l4_rootzone -d
+#   # 2026-12-11, NLDAS LSTM final round resumed with 6 grid workers per fold (30 of 40 cores):
+#   pixi run sky launch -c smdd-nldas .../sky_tune.yaml --num-nodes 1 --env DATASET=nldas_surface \
+#       --env TUNE_CORES=30 -d -y
+#   # LSTM ablation added to the finished runs (prepared 2026-12-11, not run; docs/tuning_execution_plan.md):
+#   pixi run sky launch -c smdd-nldas .../sky_tune.yaml --num-nodes 1 --env DATASET=nldas_surface \
+#       --env TUNE_CORES=30 --env "TUNE_EXTRA_MODELS=sequence_lstm_no_covariates sequence_lstm_no_daily_forcing sequence_lstm_daily_forcing_only" -d -y
+#   # all three datasets as one 3-node task (rank 0, 1, 2):
+#   pixi run sky launch -c smdd-tune ../soil-moisture-au26/scripts/hpc/sky_tune.yaml -d -y
+#   # pilot (one node, fixed settings, root zone):
+#   pixi run sky launch -c smdd-pilot .../sky_tune.yaml --num-nodes 1 --cpus 8 --memory 32 \
+#       --env DATASET=l4_rootzone --env PILOT=1 -d -y
+#
+# Nodes run scripts/hpc/tune_job.sh from the synced copy on scratch (no workdir sync). Rank 0, 1, 2 run
+# nldas_surface, l4_surface, l4_rootzone. ckpt-all is preemptible: relaunch the same command and the driver
+# resumes. Tear down with `sky down smdd-tune` when finished (SkyPilot cannot autostop Slurm clusters).
+resources:
+  infra: slurm/klone/ckpt-all
+  cpus: 40
+  memory: 64
+
+num_nodes: 3
+
+envs:
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/tuning-2026-12-10 ($USER on Klone = NetID)
+  DATASET: ""
+  PILOT: "0"
+  TUNE_CORES: ""     # empty: every allocated core; e.g. 30 for 6 grid workers per fold
+  TUNE_EXTRA_MODELS: ""  # space-separated models added to a finished run (tune_cv.py --extra-models)
+
+config:
+  slurm:
+    sbatch_options:
+      account: ckpt-ml4ml
+      time: "4:00:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/tuning-2026-12-10}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"; [ -n "$DATASET" ] || unset DATASET; [ -n "$TUNE_CORES" ] || unset TUNE_CORES
+  bash "$TUNE_BASE/repo/scripts/hpc/tune_job.sh" 2>&1 | tee -a "$TUNE_BASE/logs/${DATASET:-rank$SKYPILOT_NODE_RANK}_$(date -u +%Y%m%dT%H%M%SZ).log"

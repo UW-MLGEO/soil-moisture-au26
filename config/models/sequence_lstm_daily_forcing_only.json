@@ -1,0 +1,50 @@
+{
+  "family": "sequence",
+  "description": "LSTM ablation: the daily series of sequence_lstm (product s(t), \u0394s(t), CHIRPS rain, PET and their running sums) with the product's window inputs only; no window covariates.",
+  "ablation_of": "sequence_lstm",
+  "groups": [
+    "product",
+    "window_extent"
+  ],
+  "params": {
+    "hidden": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "epochs": 80,
+    "batch_size": 256,
+    "seed": 0,
+    "day_inputs": [
+      "product_s",
+      "product_ds",
+      "day_rain_mm",
+      "day_pet_mm",
+      "day_rain_cum_mm",
+      "day_pet_cum_mm"
+    ],
+    "bidirectional": false
+  },
+  "grid": {
+    "lr": [
+      3e-05,
+      0.0001
+    ],
+    "hidden": [
+      32,
+      64,
+      128
+    ],
+    "epochs": [
+      20,
+      80
+    ],
+    "batch_size": [
+      64,
+      256,
+      1024
+    ]
+  },
+  "batch_size_note": "batch_size (windows per Adam step) added to the grid 2026-12-11 (user): it was fixed at 256 in the tuned CHIRPS-window runs. 64, 256, 1024 step x4 around it; with lr and epochs it sets how many and how noisy the updates are. The grid-edge rule extends it like any integer parameter",
+  "status": "prepared 2026-12-11, not run: CV only, added to the tuned CHIRPS-window runs with tune_cv.py --extra-models (docs/tuning_execution_plan.md, LSTM ablation)",
+  "grid_note": "narrower than sequence_lstm's final grid (80 combinations): the region its folds chose (lr 3e-5 to 1e-4, hidden 64 to 128, epochs 20 to 80) plus hidden 32, in case fewer inputs want a smaller network; the grid-edge rule extends it, at most 2 rounds per model",
+  "tuning": "params are the base values; each grid combination is scored inside every training set (sm_drydown.models.tuning: spatial-block inner folds, or the last 2 training years in the temporal check) and the best is refitted on the whole training set; train.py --no-tune uses params as they are"
+}

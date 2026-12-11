@@ -8,6 +8,13 @@ version = "0.1.0"
 [tasks]
 smoke = "python tests/test_smoke.py"
 test = "python -m unittest discover -s tests"
+# pipeline stages; extra arguments are passed through (see each script's docstring), e.g.
+#   pixi run build-windows --points-dir output/gridded_points/2015-2017_apr-oct --product l4
+build-windows = "python scripts/prepare/build_windows.py"
+build-features = "python scripts/prepare/build_features.py"
+train = "python scripts/models/train.py"
+evaluate = "python scripts/evaluate/evaluate.py"
+explore-inputs = "python scripts/explore/explore_inputs.py"
 
 [dependencies]
 python = ">=3.14.7,<3.15"
@@ -33,6 +40,43 @@ pyhdf = ">=0.11.7,<0.12"
 netcdf4 = ">=1.7.5,<2"
 scikit-learn = ">=1.9.1,<2"
 pyproj = ">=3.8.0,<4"
+joblib = ">=1.6.0,<2"
 
 [pypi-dependencies]
 sm-drydown = { path = ".", editable = true }
+
+# Report build: a separate, small environment with only the LaTeX engine (Tectonic).
+# Tectonic downloads the TeX packages it needs on the first build and caches them
+# (~/Library/Caches/Tectonic on macOS, ~/.cache/Tectonic on Linux), so the first build needs network access.
+#   pixi run -e report report         ->  output/report/report.pdf
+#   pixi run -e report report-watch   ->  rebuild on every save of any .tex, .bib or .cls file under docs/report, sections/ included (Ctrl-C stops)
+[feature.report.dependencies]
+tectonic = ">=0.17.0,<0.18"
+watchexec = ">=2.8.0,<3"
+nodejs = ">=20,<21"
+
+[feature.report.tasks]
+report = { cmd = "mkdir -p output/report && tectonic -X compile docs/report/report.tex --outdir output/report", description = "Compile docs/report/report.tex to output/report/report.pdf" }
+report-watch = { cmd = "mkdir -p output/report && watchexec --watch docs/report --exts tex,bib,cls --debounce 500ms -- tectonic -X compile docs/report/report.tex --outdir output/report", description = "Rebuild output/report/report.pdf whenever any .tex, .bib or .cls file under docs/report (sections/ included) is saved" }
+slides-deps = { cmd = "npm ci --no-audit --no-fund", cwd = "docs/report/slides", description = "Install the pinned slide-deck builder (pptxgenjs) from docs/report/slides/package-lock.json" }
+slides = { cmd = "mkdir -p output/slides && node docs/report/slides/build_deck.js output/slides/final_talk.pptx", depends-on = ["slides-deps"], description = "Build the final-talk deck output/slides/final_talk.pptx from docs/report/slides/build_deck.js" }
+
+# PyTorch: conda-forge's CPU build in the default environment (feature cpu-torch). The cuda environment takes
+# instead the PyPI wheel of the same version, which is built for CUDA 13 (conda-forge's CUDA builds need the GPU's
+# compute capability declared at solve time, which pixi 0.81 cannot do).
+[feature.cpu-torch.dependencies]
+pytorch = ">=2.15.0,<3"
+
+# GPU training (Klone gpu-rtx6k nodes; train.py / tune_final.py --device cuda). linux-64 only; needs an NVIDIA
+# driver for CUDA 13 (Klone: 580, 2026-12-11) and a GPU of compute capability >= 7.5 (RTX 6000: 7.5).
+#   pixi run -e cuda python scripts/models/train.py ... --device cuda
+[feature.cuda]
+platforms = ["linux-64"]
+
+[feature.cuda.pypi-dependencies]
+torch = "==2.15.0"
+
+[environments]
+default = { features = ["cpu-torch"] }
+report = { features = ["report"], no-default-feature = true }
+cuda = { features = ["cuda"] }

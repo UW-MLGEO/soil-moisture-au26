@@ -1,0 +1,50 @@
+{
+  "family": "boosting",
+  "description": "Boosting as boosting.json plus the day's rain on each daily row (src/sm_drydown/models/boosting.py, day_inputs).",
+  "groups": [
+    "product",
+    "rain_antecedent",
+    "rain_window",
+    "pet",
+    "aridity",
+    "vegetation",
+    "soil",
+    "window_extent"
+  ],
+  "day_inputs": [
+    "day_rain_mm",
+    "day_rain_prev_mm",
+    "day_rain_cum_mm"
+  ],
+  "day_inputs_note": "added 2026-12-10 (user): the window's rain on day t, on day t - 1 and from day 0 to t (window_forcing.parquet; day_rain_prev_mm from features.add_day_lags). The rain is the windows' rain input (CHIRPS, or the product's own rain for own-rain windows). Plain boosting sees rain only as window-level totals, so it can place a rain event in time only through the product. A variant under investigation, not the protocol's boosting.",
+  "params": {
+    "max_iter": 2000,
+    "early_stopping": "grouped",
+    "validation_fraction": 0.1,
+    "n_iter_no_change": 10,
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50,
+    "l2_regularization": 0.0,
+    "random_state": 0
+  },
+  "grid": {
+    "learning_rate": [
+      0.01,
+      0.02,
+      0.05,
+      0.1
+    ],
+    "max_leaf_nodes": [
+      15,
+      31
+    ],
+    "min_samples_leaf": [
+      20,
+      100
+    ]
+  },
+  "tuning": "params are the base values; each grid combination is scored inside every training set (sm_drydown.models.tuning: spatial-block inner folds, or the last 2 training years in the temporal check) and the best is refitted on the whole training set; train.py --no-tune uses params as they are",
+  "early_stopping": "max_iter is a cap: each fit holds out 10% of its training spatial blocks (whole blocks) and stops when their day-weighted loss has not improved for 10 iterations (sm_drydown.models.boosting). Until 2026-12-09: max_iter 300 with scikit-learn's random-row early stopping, which never stopped.",
+  "groups_note": "window_extent (window_n_days, window_product_s_end) exists only for product-selected windows (window.method product_decline); probe-selected features have no such columns"
+}
