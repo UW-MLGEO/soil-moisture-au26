@@ -12,7 +12,8 @@ Inner splits mirror the outer task:
 - year_splits: the last `years` training years at the same series as validation, for the temporal check.
 
 Parallel scoring (n_jobs > 1, train.py --jobs): the combination x inner-split fits run in n_jobs worker
-processes (joblib, loky backend) with one thread each; the refit of the best combination stays in the
+processes (joblib, loky backend) with one thread each, each task's training rows sent to its worker by pickle (no
+memmapped copies, which accumulated in /dev/shm during long searches); the refit of the best combination stays in the
 calling process at its own thread count. Every fit seeds itself, so the scores match serial scoring up to
 float rounding from thread counts (bitwise for the float64 torch models in our checks; float32 sums and
 multithreaded tree histograms can differ in the last digits).
@@ -26,9 +27,17 @@ Known scores (known=, train.py --known-scores): combinations whose inner score w
 same training set and inner splits (an earlier run of the same outer fold, e.g. before a grid was extended)
 are taken from it instead of refitted; their rows carry cached=True. Inner splits are deterministic (seeded),
 so the reused scores are the ones a refit would give.
+
+Score log (score_log=, train.py --score-log-dir): each newly scored combination is appended to a CSV as soon as
+all its inner splits are done, in tuning.csv's columns (tags such as model and fold, the combination, inner_mse,
+inner_splits, cached, fit_seconds) plus complete=1 last. A search stopped part-way (a job time limit, a
+preemption) keeps the combinations it finished: load_known reads the log back as known scores, skipping a line
+cut off by the stop.
 """
 
+import csv
 from itertools import product
+from pathlib import Path
 import time
 
 import numpy as np
@@ -98,14 +107,64 @@ def _score(make, params: dict, train: pd.DataFrame, valid: pd.DataFrame) -> tupl
     return weighted_mse(valid, m.predict(valid)), time.time() - t0
 
 
+def _score_at(i: int, make, params: dict, train: pd.DataFrame, valid: pd.DataFrame):
+    return i, _score(make, params, train, valid)
+
+
+def _append_row(path: Path, row: dict) -> None:
+    """Append one row to the score log (header first in a new file). A file whose last line was cut off (no
+    newline) gets a newline first, so the cut line stays a separate, incomplete row."""
+    path = Path(path)
+    new = not path.exists() or path.stat().st_size == 0
+    if not new:
+        with open(path, "rb") as fh:
+            fh.seek(-1, 2)
+            cut = fh.read(1) != b"\n"
+        header = next(csv.reader([path.read_text().splitlines()[0]]))
+        if header != list(row):
+            raise ValueError(f"{path}: columns {header} differ from this search's {list(row)}")
+    with open(path, "a", newline="") as fh:
+        if not new and cut:
+            fh.write("\n")
+        w = csv.writer(fh)
+        if new:
+            w.writerow(list(row))
+        w.writerow([repr(v) if isinstance(v, float) else v for v in row.values()])
+        fh.flush()
+
+
+def load_known(files, label: str) -> dict:
+    """model -> {combo_key: inner_mse} from tuning.csv files and score logs (files that do not exist are skipped),
+    rows of fold `label` only. Score-log rows count only when complete (a line cut off by a stop is dropped)."""
+    out = {}
+    for f in files:
+        f = Path(f)
+        if not f.exists() or f.stat().st_size == 0:
+            continue
+        ks = pd.read_csv(f, on_bad_lines="skip", float_precision="round_trip")
+        if "complete" in ks:
+            ks = ks[ks.complete == 1]
+        ks = ks[ks.fold == label]
+        for name, g in ks.groupby("model"):
+            params = [c for c in g.columns if c not in ("model", "fold", "chosen", "complete", *SCORE_COLUMNS)]
+            out.setdefault(name, {}).update(
+                {combo_key({c: r[c] for c in params if pd.notna(r[c])}): r.inner_mse
+                 for _, r in g.iterrows() if pd.notna(r.inner_mse)})
+    return out
+
+
 class GridSearch:
-    def __init__(self, make, params: dict, grid: dict, splitter, n_jobs: int = 1, known: dict | None = None):
+    def __init__(self, make, params: dict, grid: dict, splitter, n_jobs: int = 1, known: dict | None = None,
+                 score_log: Path | None = None, tags: dict | None = None):
         """make(params) -> unfitted model; params: base parameters; grid: name -> list of values;
         n_jobs: worker processes for the inner fits (1: serial, in this process); known: combo_key ->
-        inner_mse of combinations already scored on the same training set and inner splits."""
+        inner_mse of combinations already scored on the same training set and inner splits; score_log: CSV to
+        which each newly scored combination is appended when done, with the columns tags (e.g. model, fold)
+        first."""
         self.make, self.params, self.grid, self.splitter = make, dict(params), dict(grid), splitter
         self.n_jobs = int(n_jobs)
         self.known = dict(known or {})
+        self.score_log, self.tags = score_log, dict(tags or {})
 
     def combos(self):
         names = sorted(self.grid)
@@ -120,13 +179,35 @@ class GridSearch:
         devs = gpu_devices(self.params)
         if devs:
             jobs = [({**prm, "device": devs[i % len(devs)]}, tr, va) for i, (prm, tr, va) in enumerate(jobs)]
+        k = len(splits)
+        flat = [None] * len(jobs)
+        left = [k] * len(new)          # inner splits still running, per new combination
+
+        def done(i, res):
+            flat[i] = res
+            c = i // k
+            left[c] -= 1
+            if left[c] == 0 and self.score_log is not None:
+                mine = flat[c * k:(c + 1) * k]
+                scores = [m for m, _ in mine]
+                _append_row(self.score_log, {**self.tags, **new[c],
+                                             "inner_mse": float(np.nanmean(scores)) if scores else np.nan,
+                                             "inner_splits": k, "cached": False,
+                                             "fit_seconds": round(float(sum(s for _, s in mine)), 2), "complete": 1})
         if self.n_jobs > 1 and len(jobs) > 1:
             with parallel_config(backend="loky", inner_max_num_threads=1):
-                flat = Parallel(n_jobs=min(self.n_jobs, len(jobs)))(
-                    delayed(_score)(self.make, prm, train[tr], train[va]) for prm, tr, va in jobs)
+                # max_nbytes=None: each task's data goes to its worker by pickle and is freed with the task; joblib's
+                # default memmaps (in /dev/shm) kept growing over a round until the 2026-12-11 GPU job hit its memory
+                # limit
+                for i, res in Parallel(n_jobs=min(self.n_jobs, len(jobs)), return_as="generator_unordered",
+                                       max_nbytes=None)(
+                        delayed(_score_at)(i, self.make, prm, train[tr], train[va])
+                        for i, (prm, tr, va) in enumerate(jobs)):
+                    done(i, res)
         else:
-            flat = [_score(self.make, prm, train[tr], train[va]) for prm, tr, va in jobs]
-        scored = {combo_key(c): flat[i * len(splits):(i + 1) * len(splits)] for i, c in enumerate(new)}
+            for i, (prm, tr, va) in enumerate(jobs):
+                done(i, _score(self.make, prm, train[tr], train[va]))
+        scored = {combo_key(c): flat[i * k:(i + 1) * k] for i, c in enumerate(new)}
         for combo in combos:
             key = combo_key(combo)
             if key in scored:

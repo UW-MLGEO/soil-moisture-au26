@@ -24,6 +24,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "models"))
 import tune_cv  # noqa: E402  (DATASETS)
+import tune_final  # noqa: E402  (default_run_dir)
 
 from sm_drydown.models import cv  # noqa: E402
 from sm_drydown.models.neural import EndToEndParametric, SequenceModel  # noqa: E402
@@ -33,10 +34,12 @@ from sm_drydown.utils import paths  # noqa: E402
 FAMILIES = {"parametric_end_to_end": EndToEndParametric, "sequence": SequenceModel}
 
 
-def load(windows_dir: Path, layers: list[str], split_path: Path | None):
-    """Day table (with daily forcing), folds and CV buffer of the train_cv windows, as train.py --mode cv."""
+def load(windows_dir: Path, layers: list[str] | None, split_path: Path | None):
+    """Day table (with daily forcing), folds and CV buffer of the train_cv windows, as train.py --mode cv.
+    layers: keep only these layers' windows (L4); None keeps every window (NLDAS: one layer)."""
     windows = pd.read_parquet(windows_dir / "windows.parquet")
-    windows = windows[windows.layer.isin(layers)].reset_index(drop=True)
+    if layers:
+        windows = windows[windows.layer.isin(layers)].reset_index(drop=True)
     ids = set(windows.window_id)
     days = pd.read_parquet(windows_dir / "window_days.parquet")
     feats = F.rename_legacy(pd.read_parquet(windows_dir / "features.parquet"))
@@ -63,7 +66,7 @@ def main():
     args = a.parse_args()
     name, layers, _ = tune_cv.DATASETS[args.dataset]
     windows_dir = (args.windows_root or paths.DATA_ROOT / "gridded_points" / "2015-2025" / "windows") / name
-    run = args.run_dir or paths.DATA_ROOT / "models" / f"2015-2025_{name}_final_fit_layer-{layers[0]}"
+    run = args.run_dir or tune_final.default_run_dir(name, layers)
     chosen = json.loads((run / "manifest.json").read_text())["chosen_params"]
     missing = [m for m in args.models if m not in chosen]
     if missing:

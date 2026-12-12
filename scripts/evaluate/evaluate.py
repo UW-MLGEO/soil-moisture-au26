@@ -28,8 +28,12 @@ and τ error are reported only from >= MIN_GROUP_CELLS (10) cells; smaller group
 Also available with --strata: region (NOAA NCEI climate region of the station, state from the run's split
 file, the four eastern regions merged as East; variability.climate_region), network, landcover,
 aridity_60d (60-day P/PET bins, as in sm_drydown.evaluate.drydowns), chirps_rain (CHIRPS rain inside the
-window), depth (binned 0-3, 4-6, 7-10.5 cm; root-zone profile), month. Only CV runs are scored for the
-project's results; the test regions stay frozen.
+window), depth (binned 0-3, 4-6, 7-10.5 cm; root-zone profile), month, test_region (the station's held-out
+region from the split file's role: Southwest, Southeast, North; stations of other roles are left out of it).
+
+Test regions (a train.py --mode final_test run; scored once, after the final models were reviewed): the
+test_region stratum is added to the strata, so "all" is the pooled result over the three regions and each region
+is also scored on its own; block intervals resample the test stations' 300 km blocks (split block_id).
 Prerequisite: scripts/models/train.py for the run (its manifest names the windows and the split). A run on
 random station folds is a development dry run; its scores are not the project's results.
 
@@ -52,13 +56,16 @@ from sm_drydown.prepare import windows as W
 from sm_drydown.utils import paths
 
 STRATA = ["aridity", "season"]
-ALL_STRATA = [*STRATA, "region", "network", "landcover", "aridity_60d", "chirps_rain", "depth", "month"]
+ALL_STRATA = [*STRATA, "region", "network", "landcover", "aridity_60d", "chirps_rain", "depth", "month",
+              "test_region"]
 MIN_GROUP_CELLS = 10   # stratum groups: metrics only from >= 10 cells (as RQ1's groups)
 LSTM_ABLATIONS = ["sequence_lstm_no_covariates", "sequence_lstm_no_daily_forcing", "sequence_lstm_daily_forcing_only"]
 EXTRA_REFS = ["global_rescale", "global_rescale_t", "boosting", "parametric_end_to_end", "sequence_lstm",
               "boosting_no_covariates", *LSTM_ABLATIONS]
 TAU_MODELS = ["uncorrected", "climatology", "global_rescale", "boosting", "boosting_no_covariates",
-              "parametric_end_to_end", "sequence_lstm"]
+              "parametric_end_to_end", "sequence_lstm", "sequence_lstm_no_covariates"]
+TEST_REGIONS = {"test_region_southwest": "Southwest", "test_region_southeast": "Southeast",
+                "test_region_north": "North"}
 DEPTH_LABELS = ["0-3 cm", "4-6 cm", "7-10.5 cm"]
 
 
@@ -106,12 +113,16 @@ def main():
         split = pd.read_csv(split_path).set_index("station_id")
         if "state" in split:
             windows["region"] = windows.station_id.map(split.state).map(V.climate_region)
+        if "role" in split:
+            windows["test_region"] = windows.station_id.map(split.role).map(TEST_REGIONS)
         if "block_id" in split:
             cell_block = T.cell_blocks(windows.dropna(subset=["cell_id"]), split.block_id)
     if "ai_clim" in windows:
         windows["aridity"] = V.aridity_class(windows.ai_clim)
     days = pd.read_parquet(wdir / "window_days.parquet")
     pred = pd.read_parquet(a.run_dir / "predictions.parquet")
+    if run.get("mode") == "final_test" and "test_region" not in a.strata:
+        a.strata = [*a.strata, "test_region"]
 
     scored = T.score_days(pred, days, windows)
     T.window_scores(scored).to_csv(a.run_dir / "window_scores.csv", index=False)

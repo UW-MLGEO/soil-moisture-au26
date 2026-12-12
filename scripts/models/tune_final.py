@@ -30,7 +30,10 @@ round, and rounds.json, its rounds) with --cores // (number of tuned models) gri
 one part. When this driver's models are done, every finished part in <out> is merged (tuning.csv, fitted/,
 grid_edges.json, manifest.json; predictions.parquet stays empty), so a CPU job and a GPU job can share one run
 dir: the later one's merge holds both (--merge-only merges again). A rerun of the same command resumes:
-finished models are skipped and an interrupted model reruns its last grid with the scores already in its part.
+finished models are skipped and an interrupted model reruns its last grid with the scores already in its part:
+its finished rounds' tuning.csv and its score log (parts/<model>/scores_<model>.csv, train.py --score-log-dir:
+every combination scored, appended as soon as its inner splits are done), so only the combinations still
+unscored are fitted.
 """
 
 import argparse
@@ -61,10 +64,22 @@ RULE = ("(docs/project_summary.md, Final models) One search on all train_cv stat
         "improves by more than min_gain per round; it stops at gain <= min_gain, when no parameter is at an edge "
         "with a valid next value, or after max_rounds extension rounds.")
 _lock = threading.Lock()
+# lowest values a widening may reach, by model family (user, 2026-12-11: the LSTMs' batch size is not extended below
+# 64, the smallest starting value; each halving of the batch about doubles the fit time at ~2 ms per step on the GPU,
+# and on l4_rootzone batch 16 gained only ~0.6% over 64; first set to 16, then lowered to 64 the same day)
+FLOORS = {"sequence": {"batch_size": 64}}
 
 
-def valid(param: str, new, n_inner: int) -> bool:
+def floors(name: str) -> dict:
+    """param -> lowest allowed value for this model (config/models/<name>.json family; none for unknown models)."""
+    cfg = REPO / "config" / "models" / f"{name}.json"
+    return FLOORS.get(json.loads(cfg.read_text()).get("family"), {}) if cfg.exists() else {}
+
+
+def valid(param: str, new, n_inner: int, floor: dict | None = None) -> bool:
     if new is None:
+        return False
+    if floor and param in floor and new < floor[param]:
         return False
     if param in ("lr", "learning_rate") and new > 1:
         return False
@@ -85,6 +100,13 @@ def best_and_edges(grid: dict, best: dict) -> dict:
         elif float(best[p]) == float(s[-1]):
             out[p] = "high"
     return out
+
+
+def default_run_dir(name: str, layers) -> Path:
+    """The final run dir of a windows set: output/models/2015-2025_<name>_final_fit, plus _layer-<x> per layer
+    (none for NLDAS)."""
+    suffix = "".join(f"_layer-{x}" for x in layers or [])
+    return paths.DATA_ROOT / "models" / f"2015-2025_{name}_final_fit{suffix}"
 
 
 def write_atomic(path: Path, text: str) -> None:
@@ -128,8 +150,13 @@ class Driver:
             cmd += ["--grid", f"{models[0]}={json.dumps(grid)}"]
         if (part / "manifest.json").exists():
             cmd += ["--update"]
-        if (part / "tuning.csv").exists():
-            cmd += ["--known-scores", str(part / "tuning.csv")]
+        if grid is not None:
+            # every combination's score is logged when done (parts/<model>/scores_<model>.csv), so a round stopped
+            # part-way (time limit, preemption) resumes without refitting what it finished
+            cmd += ["--score-log-dir", str(part)]
+        known = [f for f in (part / "tuning.csv", part / f"scores_{models[0]}.csv") if f.exists()]
+        if known:
+            cmd += ["--known-scores", *map(str, known)]
         env = {**os.environ, **{v: "1" for v in tune_cv.THREAD_VARS}}
         with open(part / "train.log", "a") as fh:
             fh.write(f"\n$ {' '.join(cmd)}\n")
@@ -159,7 +186,17 @@ class Driver:
         part = self.out / "parts" / name
         part.mkdir(parents=True, exist_ok=True)
         grid = st["rounds"][-1]["grid"] if st["rounds"] else self.a.grids[name]
-        prev = st["rounds"][-1]["best_inner_mse"] if st["rounds"] else None
+        floor = floors(name)
+        below = {p: [v for v in vals if p in floor and v < floor[p]] for p, vals in grid.items()}
+        below = {p: v for p, v in below.items() if v}
+        if below:
+            # a round planned before the floor was set (it resumes here): drop the values below it
+            grid = {p: [v for v in vals if v not in below.get(p, [])] for p, vals in grid.items()}
+            if st["rounds"] and st["rounds"][-1].get("best") is None:
+                st["rounds"][-1].update(grid=grid, dropped_below_floor=below)
+                self.save(name)
+            self.log(f"{name}: dropped values below the floor {floor}: {below}")
+        prev = next((r["best_inner_mse"] for r in reversed(st["rounds"]) if r.get("best") is not None), None)
         while True:
             r = len(st["rounds"]) if not (st["rounds"] and st["rounds"][-1].get("best") is None) else len(st["rounds"]) - 1
             if r == len(st["rounds"]):
@@ -183,7 +220,8 @@ class Driver:
             ext, stopped = {}, {}
             for p, side in edges.items():
                 new = tune_cv.extend(grid[p], side, p)
-                (ext.__setitem__(p, new) if valid(p, new, n_inner) else stopped.__setitem__(p, f"next value {new} invalid"))
+                (ext.__setitem__(p, new) if valid(p, new, n_inner, floor)
+                 else stopped.__setitem__(p, f"next value {new} invalid"))
             rec["extend"], rec["stopped_params"] = ext, stopped
             if rec["gain"] is not None and rec["gain"] <= self.a.min_gain:
                 st["stop"] = f"round {r}: gain {rec['gain']:.4%} <= {self.a.min_gain:.1%}"
@@ -269,8 +307,7 @@ def main():
     unknown = [m for m in tuned if m not in a.grids]
     if unknown:
         raise SystemExit(f"{unknown}: no starting grid in --grids for {a.dataset}")
-    suffix = "".join(f"_layer-{x}" for x in layers or [])
-    out = a.out_dir or paths.DATA_ROOT / "models" / f"2015-2025_{name}_final_fit{suffix}"
+    out = a.out_dir or default_run_dir(name, layers)
     out.mkdir(parents=True, exist_ok=True)
 
     def log(msg):

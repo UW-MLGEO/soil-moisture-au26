@@ -7,7 +7,9 @@ For each fitted model in <run-dir>/fitted/ (scripts/models/train.py), on the win
 predicted (its fold's held-out windows):
 - boosting, parametric (two-stage and end-to-end) and sequence families: grouped permutation importance
   (sm_drydown.evaluate.interpret): the rise in cell-equal trajectory RMSE when each window-input group is
-  shuffled across held-out windows (the sequence model's per-day inputs are not shuffled);
+  shuffled across held-out windows (the sequence model's per-day inputs are not shuffled); the groups are
+  sm_drydown.prepare.features.GROUPS plus climate_vegetation (aridity and vegetation together;
+  sm_drydown.evaluate.interpret.IMPORTANCE_GROUPS);
 - global_rescale(_t): the fitted coefficients; swi: the chosen T and gain, and every T's training MSE.
 Runs on the test regions (final_test) are interpreted only after that run exists; nothing here
 refits a model. Prerequisites: train.py for the run (manifest, fitted/, predictions.parquet, labels).
@@ -76,7 +78,8 @@ def main():
         test = cv.day_table(days, feats[feats.window_id.isin(ids)], lab if family == "parametric_two_stage" else None,
                             forcing if family == "sequence" else None)
         print(f"{name} {fold}: {test.window_id.nunique()} windows", flush=True)
-        imp.append(I.permutation_importance_by_layer(model, test, a.n_repeats, a.seed).assign(model=name, fold=fold))
+        imp.append(I.permutation_importance_by_layer(model, test, a.n_repeats, a.seed, I.IMPORTANCE_GROUPS)
+                   .assign(model=name, fold=fold))
 
     written = []
     if imp:

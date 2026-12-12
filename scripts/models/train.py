@@ -13,6 +13,9 @@
     pixi run python scripts/models/train.py --windows-dir ... --mode final_fit
     # the held-out test regions, once, at the end (train on all train_cv windows, all years)
     pixi run python scripts/models/train.py --windows-dir ... --mode final_test --confirm-final-test
+    # the same with the final models already fitted by --mode final_fit (no refit; their search is not repeated)
+    pixi run python scripts/models/train.py --windows-dir ... --mode final_test --confirm-final-test \
+        --fitted-from output/models/2015-2025_<windows>_final_fit[_layer-<layer>] --models ...
 
     # development dry runs only (not the project split; never report): --mode random --random-folds 5
 
@@ -53,6 +56,10 @@ and scripts/prepare/build_features.py for the windows (window_forcing.parquet fo
 for the two-stage parametric models, drydown-q's prepared
 station_day (gridMET PET bounds the fitted k).
 
+With --fitted-from, each model is loaded from <run>/fitted/<model>__final_fit.pkl and only predicts; the run
+must be a final_fit run of the same windows, layers and training windows, and the manifest's "seconds" are then
+predict times. Every manifest records the code version ("code": git commit and `git status --short`).
+
 Outputs in --out-dir: predictions.parquet (window_id, t, model, fold, ds_hat; t >= 1), folds.csv
 (station_id, fold as used), labels_<fits>.parquet (parametric runs), manifest.json (inputs, mode, model
 configs, buffer exclusions per fold, chosen hyperparameters, row counts, wall time per model), tuning.csv
@@ -65,6 +72,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 import pickle
+import subprocess
 
 import numpy as np
 import pandas as pd
@@ -97,13 +105,25 @@ def station_pet(prepared: Path, stations, start, stop) -> pd.DataFrame:
 SENSITIVITIES = ["network_balanced", "no_snotel"]
 
 
+def code_version() -> dict:
+    """The repository's git commit and `git status --short` lines (None where git is unavailable)."""
+    def git(*args):
+        try:
+            return subprocess.run(["git", *args], cwd=paths.REPO, capture_output=True, text=True, check=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    status = git("status", "--short")
+    return {"commit": (git("rev-parse", "HEAD") or "").strip() or None,
+            "status": None if status is None else status.splitlines()}
+
+
 def factory(name: str, feats: pd.DataFrame, splitter=None, tune: bool = True, blocks: pd.Series | None = None,
             jobs: int = 1, grid: dict | None = None, known: dict | None = None, device: str | None = None,
-            compile_mode: str | None = None):
+            compile_mode: str | None = None, score_log: Path | None = None, tags: dict | None = None):
     """(zero-argument model factory, config or None). Configs with a grid are wrapped in GridSearch (jobs:
     its worker processes). blocks (station_id -> spatial block) go to the boosting family's grouped early
     stopping. grid: optional replacement of the config's grid (train.py --grid); the returned config
-    carries the grid used."""
+    carries the grid used. score_log, tags: GridSearch's score log (train.py --score-log-dir)."""
     if name in B.BASELINES:
         return B.BASELINES[name], None
     if name in B.ORACLES:
@@ -128,7 +148,7 @@ def factory(name: str, feats: pd.DataFrame, splitter=None, tune: bool = True, bl
             cls, tuple(cfg.get("day_inputs", ())))
     if tune and cfg.get("grid") and splitter is not None:
         return (lambda: GridSearch(lambda prm: cls(cols, prm), cfg["params"], cfg["grid"], splitter, n_jobs=jobs,
-                                   known=known)), cfg
+                                   known=known, score_log=score_log, tags=tags)), cfg
     return (lambda: cls(cols, cfg["params"])), cfg
 
 
@@ -142,6 +162,9 @@ def main():
                         "(needs --confirm-final-test)")
     p.add_argument("--random-folds", type=int, default=5, help="--mode random only: k random station folds")
     p.add_argument("--confirm-final-test", action="store_true", help="required by --mode final_test")
+    p.add_argument("--fitted-from", type=Path,
+                   help="--mode final_test only: a --mode final_fit run dir; each model is loaded from its "
+                        "fitted/<model>__final_fit.pkl and predicts the test regions without refitting")
     p.add_argument("--split", type=Path, help="default: the protocol's split.assignment")
     p.add_argument("--protocol", type=Path, default=W.PROTOCOL)
     p.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
@@ -171,9 +194,14 @@ def main():
     p.add_argument("--compile", help="with --device cuda: compile the sequence models' training loss in this "
                                      "torch.compile mode (e.g. reduce-overhead; sm_drydown.models.neural); recorded "
                                      "in the model's params")
-    p.add_argument("--known-scores", type=Path,
-                   help="with exactly one --folds value (or --mode final_fit): a tuning.csv from an earlier run of that fold; grid combinations "
-                        "it scored are reused instead of refitted (same training set and inner splits; rows marked cached)")
+    p.add_argument("--known-scores", type=Path, nargs="+",
+                   help="with exactly one --folds value (or --mode final_fit): tuning.csv files or score logs "
+                        "(--score-log-dir) from earlier runs of that fold (missing files are skipped); grid combinations "
+                        "they scored are reused instead of refitted (same training set and inner splits; rows marked cached)")
+    p.add_argument("--score-log-dir", type=Path,
+                   help="with exactly one --folds value (or --mode final_fit): append each grid combination's inner "
+                        "score to <dir>/scores_<model>.csv as soon as it is done (sm_drydown.models.tuning score log), "
+                        "so a run stopped part-way can resume with --known-scores <dir>/scores_<model>.csv")
     p.add_argument("--out-dir", type=Path)
     a = p.parse_args()
     grids = {}
@@ -186,22 +214,20 @@ def main():
         raise SystemExit("--compile needs --device cuda")
     if a.folds and a.mode != "cv":
         raise SystemExit("--folds: --mode cv only")
-    known = {}
-    if a.known_scores:
+    if a.fitted_from and a.mode != "final_test":
+        raise SystemExit("--fitted-from: --mode final_test only")
+    known, label = {}, None
+    if a.known_scores or a.score_log_dir:
         if a.mode == "final_fit":
             label = "final_fit"   # one search on all train_cv stations
         elif not a.folds or len(a.folds) != 1:
-            raise SystemExit("--known-scores needs exactly one --folds value (inner scores belong to one outer fold), "
-                             "or --mode final_fit")
+            raise SystemExit("--known-scores and --score-log-dir need exactly one --folds value (inner scores belong "
+                             "to one outer fold), or --mode final_fit")
         else:
             label = f"cv_{a.folds[0]}"
-        if a.known_scores.exists():
-            ks = pd.read_csv(a.known_scores)
-            ks = ks[ks.fold == label]
-            for name, g in ks.groupby("model"):
-                params = [c for c in g.columns if c not in ("model", "fold", "chosen", *T.SCORE_COLUMNS)]
-                known[name] = {T.combo_key({c: r[c] for c in params if pd.notna(r[c])}): r.inner_mse
-                               for _, r in g.iterrows() if pd.notna(r.inner_mse)}
+        known = T.load_known(a.known_scores or [], label)
+    if a.score_log_dir:
+        a.score_log_dir.mkdir(parents=True, exist_ok=True)
     t0 = datetime.now().astimezone()
 
     windows = pd.read_parquet(a.windows_dir / "windows.parquet")
@@ -302,6 +328,22 @@ def main():
         if differ:
             raise SystemExit(f"--update: {out} was run with other {differ}; rerun it whole")
 
+    prefit = {}
+    if a.fitted_from:
+        src = json.loads((a.fitted_from / "manifest.json").read_text())
+        local = lambda v: str(paths.local_data_path(v)) if isinstance(v, str) else v
+        bad = {k: (src.get(k), v) for k, v in {"mode": "final_fit", "layers": a.layers,
+                                               "train_windows": int(len(train_ids))}.items() if src.get(k) != v}
+        if Path(local(src.get("windows_dir") or "")).resolve() != a.windows_dir.resolve():
+            bad["windows_dir"] = (src.get("windows_dir"), str(a.windows_dir))
+        if bad:
+            raise SystemExit(f"--fitted-from {a.fitted_from}: not the final_fit run of these windows ({bad})")
+        missing = [m for m in a.models if not (a.fitted_from / "fitted" / f"{m}__final_fit.pkl").exists()]
+        if missing:
+            raise SystemExit(f"--fitted-from {a.fitted_from}: no fitted model for {missing}")
+        for m in a.models:
+            with open(a.fitted_from / "fitted" / f"{m}__final_fit.pkl", "rb") as fh:
+                prefit[m] = pickle.load(fh)
     made, configs = {}, {}
     for name in grids:
         if name in B.BASELINES or name in B.ORACLES:
@@ -309,7 +351,9 @@ def main():
     for name in a.models:
         made[name], configs[name] = factory(name, feats, splitter, not a.no_tune,
                                             split.set_index("station_id").block_id if a.mode != "random" else None,
-                                            a.jobs, grids.get(name), known.get(name), a.device, a.compile)
+                                            a.jobs, grids.get(name), known.get(name), a.device, a.compile,
+                                            a.score_log_dir / f"scores_{name}.csv" if a.score_log_dir else None,
+                                            {"model": name, "fold": label})
     label_sets = {}
     families = {c["family"] for c in configs.values() if c}
     if families & set(LABELLED):
@@ -334,7 +378,7 @@ def main():
             pr, tm = cv.run_cv(dt, folds, {name: make}, exclude=exclude, fitted=fitted,
                                only={f"cv_{k}" for k in a.folds} if a.folds else None)
         else:
-            pr, tm = cv.run_holdout(dt, train_ids, test_ids, {name: make}, fold_tag, fitted=fitted)
+            pr, tm = cv.run_holdout(dt, train_ids, test_ids, {name: make}, fold_tag, fitted=fitted, prefit=prefit)
         preds.append(pr)
         times.update(tm)
     pred = pd.concat(preds, ignore_index=True)
@@ -388,6 +432,9 @@ def main():
         "layers": a.layers, "window_method": window_method, "rain_input_names": "rain", "inputs_all_missing": empty, "models": models, "tuned": not a.no_tune, "jobs": a.jobs, "updates": updates,
         "chosen_params": chosen, "sensitivity": a.sensitivity, "rows": len(pred),
         "windows": int(pred.window_id.nunique()), "seconds": times,
+        "fitted_from": str(a.fitted_from) if a.fitted_from else None,
+        "seconds_are": "predict only (models from fitted_from)" if a.fitted_from else "fit (with any search) and predict",
+        "code": code_version(),
         "started": t0.isoformat(timespec="seconds"),  # first run; reruns of some models in "updates"
         "finished": datetime.now().astimezone().isoformat(timespec="seconds")}, indent=2, default=str))
     print(f"{len(pred)} predictions for {pred.window_id.nunique()} windows; wrote {out}")

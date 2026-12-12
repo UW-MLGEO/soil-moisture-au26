@@ -13,6 +13,7 @@ resources:
 envs:
   JOB: cpu
   TUNE_CORES: "39"
+  DATASETS: ""       # empty: all three; a rerun can name some (final_job.sh)
   TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
 
 config:

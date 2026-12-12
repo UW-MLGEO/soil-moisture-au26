@@ -98,21 +98,26 @@ def _predict_rows(model, test: pd.DataFrame, name: str, fold: str) -> pd.DataFra
 
 
 def run_holdout(dt: pd.DataFrame, train_windows, test_windows, models: dict, label: str, log=print,
-                fitted: dict | None = None):
+                fitted: dict | None = None, prefit: dict | None = None):
     """Fit each model on the rows of train_windows and predict the rows of test_windows (one split).
     fitted: optional dict that receives (model name, label) -> the fitted model. With no test windows (train.py
-    --mode final_fit) the models are fitted only: no predict call, no prediction rows."""
+    --mode final_fit) the models are fitted only: no predict call, no prediction rows. prefit: optional model
+    name -> an already fitted model (train.py --fitted-from), used as is: not refitted, so its time is the
+    predict time only."""
     train, test = dt[dt.window_id.isin(set(train_windows))], dt[dt.window_id.isin(set(test_windows))]
     preds, times = [], {}
     for name, make in models.items():
         t0 = time.time()
-        model = make()
-        model.fit(train)
+        if prefit and name in prefit:
+            model = prefit[name]
+        else:
+            model = make()
+            model.fit(train)
         preds.append(_predict_rows(model, test, name, label) if len(test) else
                      pd.DataFrame(columns=["window_id", "t", "model", "fold", "ds_hat"]))
         if fitted is not None:
             fitted[(name, label)] = model
-        times[name] = round(time.time() - t0, 1)
+        times[name] = round(time.time() - t0, 4 if prefit and name in prefit else 1)   # predict-only: ms resolution
         log(f"{name}: {times[name]} s")
     return pd.concat(preds, ignore_index=True), times
 

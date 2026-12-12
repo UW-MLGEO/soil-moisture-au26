@@ -6,6 +6,8 @@
   product_s, product_ds are never permuted) and the rise in cell-equal trajectory RMSE is recorded.
   Larger = the model leans on that group for held-out skill. Correlated groups share credit, so a small
   value means "replaceable", not "irrelevant". Shuffled within each layer (permutation_importance_by_layer).
+  IMPORTANCE_GROUPS (scripts/evaluate/interpret.py) adds climate_vegetation, the aridity and vegetation inputs
+  shuffled together (they are correlated), reported alongside the separate groups (user, 2026-12-11).
 - Coefficients (global_rescale, global_rescale_t): a (and b) per fold and layer.
 
 All errors are in normalized units on scored days (t >= 1), cell-equal as in sm_drydown.evaluate.trajectory.
@@ -16,6 +18,9 @@ import pandas as pd
 
 from sm_drydown.models.boosting import DAY_INPUTS
 from sm_drydown.prepare.features import GROUPS
+
+IMPORTANCE_GROUPS = {**GROUPS,
+                     "climate_vegetation": lambda c: GROUPS["aridity"](c) or GROUPS["vegetation"](c)}
 
 
 def unwrap(model):

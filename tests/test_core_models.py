@@ -1,7 +1,8 @@
 """End-to-end parametric and sequence models, the exponential filter (SWI) and its baseline, on small
 synthetic inputs with known answers.
 
-Modules: sm_drydown.models.{neural,swi,tuning}, sm_drydown.prepare.{swi,features}. No data files.
+Modules: sm_drydown.models.{neural,swi,tuning}, sm_drydown.prepare.{swi,features}. No data files (the grid
+search's score log is written to a temporary folder).
 """
 
 import pickle
@@ -333,6 +334,71 @@ class GridSearchParallel(unittest.TestCase):
                                           serial.results.drop(columns="fit_seconds"))
             self.assertEqual(g.best_params, serial.best_params)
             np.testing.assert_array_equal(g.predict(dt), serial.predict(dt))
+
+
+class GridSearchScoreLog(unittest.TestCase):
+    """The score log: one complete row per newly scored combination, written as each finishes; read back as known
+    scores so a search stopped part-way resumes."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        days, feats = day_rows()
+        self.dt = cv.day_table(days, feats)
+        self.make = lambda p: N.EndToEndParametric(["x_rate"], p)  # noqa: E731
+        self.split = TG.block_splits(pd.Series(dtype=str), k=2)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def search(self, log, lrs, n_jobs=1, known=None):
+        return TG.GridSearch(self.make, {"hidden": 8, "epochs": 5}, {"lr": lrs}, self.split, n_jobs=n_jobs,
+                             known=known, score_log=log, tags={"model": "m", "fold": "final_fit"}).fit(self.dt)
+
+    def test_rows_match_the_results_serial_and_parallel(self):
+        """Serial and 2-worker searches log every combination once, tags first and complete=1 last, with the
+        search's own inner MSE; load_known reads them back under the model and fold."""
+        from pathlib import Path
+        for n in (1, 2):
+            log = Path(self.tmp.name) / f"scores_{n}.csv"
+            g = self.search(log, [0.01, 0.003], n)
+            got = pd.read_csv(log, float_precision="round_trip")
+            self.assertEqual(list(got.columns), ["model", "fold", "lr", "inner_mse", "inner_splits", "cached",
+                                                 "fit_seconds", "complete"])
+            self.assertEqual(sorted(got.lr), [0.003, 0.01])
+            self.assertTrue((got.complete == 1).all() and not got.cached.any())
+            want = g.results.set_index("lr").inner_mse
+            np.testing.assert_array_equal(got.set_index("lr").inner_mse[want.index], want)
+            known = TG.load_known([log, Path(self.tmp.name) / "missing.csv"], "final_fit")
+            self.assertEqual(known["m"], {TG.combo_key({"lr": lr}): want[lr] for lr in want.index})
+            self.assertEqual(TG.load_known([log], "cv_1"), {})
+
+    def test_resume_after_a_cut_line(self):
+        """A log whose last line was cut off by a stop (no newline, no complete flag): load_known drops that row,
+        the resumed search refits only that combination (the other is cached) and appends it on its own line;
+        the known score equals a fresh one."""
+        from pathlib import Path
+        log = Path(self.tmp.name) / "scores.csv"
+        first = self.search(log, [0.01, 0.003])
+        text = log.read_text()
+        log.write_text(text[:text.rstrip("\n").rfind(",") - 3])   # the 0.003 row loses its tail
+        known = TG.load_known([log], "final_fit")["m"]
+        self.assertEqual(len(known), 1)
+        again = self.search(log, [0.01, 0.003], known=known)
+        self.assertEqual(again.results.set_index("lr").cached.to_dict(), {0.01: True, 0.003: False})
+        pd.testing.assert_series_equal(again.results.inner_mse, first.results.inner_mse)
+        back = TG.load_known([log], "final_fit")["m"]
+        self.assertEqual(len(back), 2)
+        self.assertEqual(len(log.read_text().splitlines()), 4)   # header, 0.01, the cut line, the refitted 0.003
+
+    def test_other_columns_refused(self):
+        """A log written by a search with other columns (another grid) is not appended to."""
+        from pathlib import Path
+        log = Path(self.tmp.name) / "scores.csv"
+        self.search(log, [0.01])
+        with self.assertRaises(ValueError):
+            TG.GridSearch(self.make, {"epochs": 5}, {"hidden": [4]}, self.split, score_log=log,
+                          tags={"model": "m", "fold": "final_fit"}).fit(self.dt)
 
 
 class GridSearchGpus(unittest.TestCase):
