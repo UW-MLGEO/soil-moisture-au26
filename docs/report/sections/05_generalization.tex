@@ -9,9 +9,10 @@
 
 The held-out test regions measure transfer to probed stations in new places. Their stations lie a
 median 256~km from the nearest training station, against 103~km in cross-validation
-(\S\ref{sec:split}), and no modelling choice used them. Pooled over the three regions, boosting and
-the LSTM keep their skill: it is at or above the CV skill for NLDAS and the root zone, and lower for L4
-surface, where the product also leaves less to correct (\S\ref{sec:test}). Because the regions differ
+(\S\ref{sec:split}), and no modelling choice used their results; the one change made after they were
+first scored, the LSTM's inputs, was made so that the LSTM and boosting see the same inputs
+(\S\ref{sec:test}). Pooled over the three regions, boosting keeps its skill: it is at or above the CV
+skill for NLDAS and the root zone, and lower for L4 surface, where the product also leaves less to correct (\S\ref{sec:test}). Because the regions differ
 from the CV stations in climate as well as distance, this difference is not a clean cost of distance.
 
 The three regions differ in climate but stay inside the training range: every test station's P/PET

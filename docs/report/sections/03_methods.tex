@@ -10,7 +10,8 @@ inputs are the product's $s(0)$, its $\ds$ at days 4 and 7 and its early
 (days 0--3) and late (days 3--7) decline rates; CHIRPS rain over the 7 days before day 0 and over days
 0--7; gridMET reference ET over the 30 days before day 0 and over days 0--7; aridity; LAI, tree cover
 and land-cover class; and sand, silt and clay fractions. The gradient boosting and LSTM models also receive the
-product's full $s(t)$ and $\ds(t)$ series. No input identifies the station
+product's full $s(t)$ and $\ds(t)$ series. Rain and reference ET enter every model only as these window
+totals, so boosting and the LSTM see the same information. No input identifies the station
 or uses its probe record: coordinates, station and network IDs, probe depth, the start date and the
 normalization constants are excluded.
 
@@ -55,8 +56,13 @@ trained on each cross-validation fold, with the training and held-out loss logge
 % dataset with the plateau rule (0.5\%, at most 6 rounds); LSTM batch floor 64 (first 16, lowered the same
 % day; the root-zone LSTM was re-selected from its logged scores); the MLP has no batch floor (batch 4 on
 % L4 surface). Reviewed by the user; the test regions were scored with these settings
-% (2026-12-12), leaving the two root-zone LSTM settings scored outside the final grid (up to 0.29\%
-% better, docs/final_tuning.md \S7) and the NLDAS MLP's 80 epochs as chosen. 9 of the 15 final models
+% (2026-12-12), leaving the NLDAS MLP's 80 epochs as chosen. The LSTM was then re-tuned (same starting
+% grids and widening rule) with boosting's window-level inputs and no daily rain or reference ET series,
+% decided by the user for comparability, and the test regions re-scored (docs/tuning_execution_plan.md
+% \S10.8--10.9); other models' test predictions are identical in both passes. Final LSTM settings: NLDAS lr
+% 3e-5, hidden 128, 40 epochs, batch 64; L4 surface lr 3e-3, hidden 16, 20 epochs, batch 64; root zone lr
+% 1e-2, hidden 128, 10 epochs, batch 256 (stopped after round 1 at a 0.43\% gain, lr, hidden and epochs
+% at grid edges). 9 of the 15 final models
 % stopped on the gain rule with a parameter still at an edge (docs/final_tuning.md \S1). Seed noise was not measured, so gaps below about 0.5\% are not distinguishable from it.
 % \end{draftnote}
 

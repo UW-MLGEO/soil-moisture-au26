@@ -599,3 +599,21 @@ After each round, for each model:
   evaluate.py and interpret.py (README step 7). Results: docs/test_results.md.
 - The tuned CV LSTM results (5-fold CV, docs/tuning_cv_results.md, the CV column of docs/test_results.md) still
   come from the LSTM with daily rain and PET series; they were not rerun.
+
+### 10.9 Fit and predict timing on Klone (2026-12-12; report §4.5, Table C1)
+
+- Plan approved by the user ("Approve both"). `scripts/benchmark/time_final_models.py` rebuilds each final model's
+  chosen setting with train.py's factory, fits it once on all train_cv windows and predicts all test-region windows,
+  timed apart (inputs built beforehand); nothing is scored or saved besides the rows of
+  `output/benchmarks/final_models/times.csv`. `scripts/hpc/time_job.sh` runs the datasets one after another.
+- CPU (`sky_time_cpu.yaml`, cluster smdd-time-cpu, ckpt-all, 4 CPUs, 32 GB, 1.5 h limit, `--down`; job 44088865 on
+  n3384, Xeon Gold 6230, one thread), 11:09-11:35 AM PST: boosting and the end-to-end MLP. Boosting reproduces the
+  final models exactly; the MLP's refit differs from the saved model (largest prediction difference 0.29 NLDAS,
+  0.16 L4 surface, 1e-9 root zone): torch CPU training is not bit-reproducible across machines and thread counts.
+  The scored models are the saved ones.
+- GPU (`sky_time_gpu.yaml`, cluster smdd-time-gpu, one RTX 6000, 4 CPUs, 32 GB, 1 h limit, `--down`; job 44092001
+  on g3031), 12:13-12:15 PM PST: the new LSTM, after the re-tune; it reproduces the final models exactly. The LSTM's
+  predict runs on the CPU (the node's Xeon Gold 6230).
+- Fit / predict seconds (NLDAS surface, L4 surface, L4 root zone; sum): boosting 5.8, 4.1, 6.8 (16.6) / 0.54, 0.48,
+  0.12 (1.14); end-to-end MLP 21.9, 764.9, 14.3 (801.2) / 0.058, 0.052, 0.036 (0.145); LSTM 35.6, 14.4, 2.3 (52.2)
+  / 0.47, 0.16, 0.24 (0.86). Both clusters autodowned; the Slurm queue was empty afterwards.

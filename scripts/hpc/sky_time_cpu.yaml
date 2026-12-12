@@ -1,0 +1,24 @@
+# Timing of the final boosting and end-to-end MLP models (scripts/hpc/time_job.sh with JOB=cpu): one ckpt-all node
+# (preemptible), 4 CPUs (the timing uses one thread), 32 GB, 1.5 h limit. Launch after the code is synced
+# (scripts/hpc/sync_to_klone.sh with TUNE_BASE); --down releases the node when the job ends:
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-time-cpu ../soil-moisture-au26/scripts/hpc/sky_time_cpu.yaml --down -d -y
+resources:
+  infra: slurm/klone/ckpt-all
+  cpus: 4
+  memory: 32
+
+envs:
+  JOB: cpu
+  DATASETS: ""       # empty: all three
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: ckpt-ml4ml
+      time: "1:30:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"
+  bash "$TUNE_BASE/repo/scripts/hpc/time_job.sh" 2>&1 | tee -a "$TUNE_BASE/logs/time_cpu_$(date -u +%Y%m%dT%H%M%SZ).log"

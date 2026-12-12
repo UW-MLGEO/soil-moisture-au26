@@ -54,7 +54,7 @@ These windows include rain events missed by the products (\ref{app:regimes}).
 
 \subsection{Split and imbalance}\label{sec:split}
 
-Three test regions (Southwest, Southeast and North; 219 stations) are scored once, at the end, and the 17 stations within 50~km of a
+Three test regions (Southwest, Southeast and North; 219 stations) are scored only at the end (twice for the LSTM, \S\ref{sec:test}), and the 17 stations within 50~km of a
 test station are unused (Figure~\ref{fig:map}). The remaining 974 stations form five-fold cross-validation (CV) in 300~km
 blocks with a 50~km buffer. Test stations lie farther from the nearest training station than CV
 stations do (median 256 vs 103~km). SNOTEL mountain sites are 42\% of the development stations; every

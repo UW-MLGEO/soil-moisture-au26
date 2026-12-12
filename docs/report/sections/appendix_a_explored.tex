@@ -19,7 +19,12 @@ references (\S\ref{sec:models}).
 \item \textbf{Bidirectional LSTM.} It sees the window's last day, and so where the window ends, which
   is not known when a correction is applied; the forward LSTM replaces it.
 \item \textbf{Boosting with daily rain inputs.} An investigation of the window's rain on each day, not
-  a separate model; the LSTM receives daily rain.
+  a separate model.
+\item \textbf{LSTM with daily rain and reference ET.} The first final LSTM also read daily rain and
+  reference ET series, which boosting does not see. We replaced it with an LSTM on boosting's inputs so
+  the two compare fairly; on the CHIRPS windows daily rain after day 0 is almost always zero. Its test
+  skill was 0.144, 0.321 and 0.216 (NLDAS, L4 surface, L4 root zone), against 0.142, 0.330 and 0.201 for
+  the LSTM we report.
 \item \textbf{Per-station references} (a station's own climatology or fitted drydown curve). They need
   the station's own probe record and so cannot transfer to regions without probes.
 \item \textbf{Other targets.} Predicting the probe's $q$ from covariates alone (the project's original

@@ -8,7 +8,7 @@
 // any that is missing becomes a dashed TBD box, so the deck always builds. The test and RQ3 charts read the
 // final_test runs in output/models/ (TEST_RUNS), the failure slide report Figure 3
 // (scripts/evaluate/test_skill_figure.py), the backup CV chart the tuned CV runs (CV_RUNS), the learning
-// curves the final_fit runs (FINAL_RUNS); the cost table holds report Table C1 (SEARCH_MINUTES).
+// curves the final_fit runs (FINAL_RUNS); the cost table holds report Table C1 (COMPUTE).
 //
 // Formatting follows Google Slides' default "Simple Light" theme so the deck imports as a native
 // Google Slides deck: 16:9 at 10 x 5.625 in, Arial throughout, black titles and dark-grey body text,
@@ -52,12 +52,13 @@ const TEST_RUNS = [   // final models scored once on the held-out test regions (
   "output/models/2015-2025_l4_rainwin10e2_final_test_layer-rootzone",
 ];
 const CURVE_MODELS = [["parametric_end_to_end", "MLP"], ["sequence_lstm", "LSTM"]];
-// Final grid-search wall time (min) per dataset (DATASETS order), from report Table C1
-// (docs/report/sections/appendix_c_compute.tex): each model's final search on Klone, the three products at once.
-const SEARCH_MINUTES = [
-  ["Boosting", "13 CPU cores, shared", [8, 10, 7]],
-  ["Parametric MLP", "13 CPU cores, shared", [9, 68, 7]],
-  ["LSTM", "8 RTX 6000 GPUs, shared", [107, 98, 188]],
+// Report Table C1 (docs/report/sections/appendix_c_compute.tex), on Klone: final grid-search wall time (min)
+// per dataset (DATASETS order), the three products at once; refit on all development stations and predict
+// all test windows (s), summed over the products (output/benchmarks/final_models/times.csv).
+const COMPUTE = [
+  ["Boosting", "13 CPU cores", [8, 10, 7], "17 / 1.1"],
+  ["Parametric MLP", "13 CPU cores", [9, 68, 7], "801 / 0.1"],
+  ["LSTM", "4 RTX 6000 GPUs", [104, 89, 56], "52 / 0.9"],
 ];
 const CV_MODELS = [
   ["climatology", "Pooled climatology"], ["global_rescale", "Global rescale"],
@@ -429,7 +430,7 @@ async function main() {
   textBox(s, "Second metric: drydown-timescale error, from an exponential fit on windows where the probe's fit has R²\u00A0≥\u00A00.7",
     MX, CONTENT_Y + 3.05, CONTENT_W, 0.6, { objectName: "Second metric" });
   notes(s, [
-    "Classic ML is gradient boosting; boosting without covariates is the RQ3 ablation. Deep learning is a forward LSTM.",
+    "Classic ML is gradient boosting; boosting without covariates is the RQ3 ablation. Deep learning is a forward LSTM with boosting's window-level inputs plus the product's daily s(t) and Δs(t); rain and reference ET enter every model only as window totals.",
     "The physics-constrained model: an MLP predicts s0, k_s, q and s* for each window, and the drying law ds/dt = −k_s (s/s*)^q draws the curve; its loss is on Δs(t), so the parameters need no labels (labelled curve: backup).",
     "Exponential drydown model from Shellito et al. 2016 and McColl et al. 2017; the R² ≥ 0.7 cutoff follows McColl et al. 2017 and Sinha et al. 2024.",
     "CHIRPS is only partly independent of the products: it times rain from satellite infrared, but its totals can share gauge reports with the CPC analyses behind both products.",
@@ -485,17 +486,18 @@ async function main() {
     tbd(pres, s, MX, CONTENT_Y, mainW, CONTENT_H, `Test skill chart (missing: ${TEST_RUNS.map((d) => d + "/metrics.csv").join(", ")})`);
   }
   sideBullets(s, [
-    ["Against the product:", ["NLDAS 0.13–0.14", "L4 surface 0.31–0.32", "L4 root zone 0.20–0.22"]],
-    ["A rescale is not enough: ", "the learned models add 0.07–0.12 more"],
+    ["Against the product:", ["NLDAS 0.13–0.14", "L4 surface 0.31–0.33", "L4 root zone 0.20"]],
+    ["A rescale is not enough: ", "the learned models add 0.06–0.11 more"],
     ["Drydown timescale: ", "moved toward the probe's, not onto it"],
     ["Cross-validation agrees ", "(backup)"],
   ], sideX, sideW, "Test-region bullets");
   notes(s, [
-    "Scored once, after every choice was frozen: the final models, refit on all 974 development stations, predicting 114, 118 and 88 test cells (6,817, 6,124 and 3,513 windows). Skill = 1 − RMSE_model / RMSE_product of the probe's Δs(t), each cell weighted equally.",
-    "Pooled over the three regions (the main result; intervals resample 31, 32 and 26 blocks of 300 km): boosting 0.135 [0.086, 0.183], 0.310 [0.241, 0.371], 0.200 [0.123, 0.298]; LSTM 0.144 [0.096, 0.195], 0.321 [0.258, 0.381], 0.216 [0.140, 0.309] (NLDAS, L4 surface, L4 root zone).",
-    "Against the pooled climatology they also win (0.18–0.19, 0.15–0.17, 0.16–0.18). The LSTM leads boosting by 0.011–0.021, clearly only in the root zone. The physics-constrained model beats the rescale for L4 surface and the root zone, not NLDAS.",
+    "Scored after every choice was frozen: the final models, refit on all 974 development stations, predicting 114, 118 and 88 test cells (6,817, 6,124 and 3,513 windows). Skill = 1 − RMSE_model / RMSE_product of the probe's Δs(t), each cell weighted equally.",
+    "Say plainly: the test regions were scored twice. The first final LSTM also read daily rain and reference ET, which boosting does not see; we re-tuned it on boosting's inputs so the two compare fairly, and the other models' predictions are identical in both passes (report Appendix A).",
+    "Pooled over the three regions (intervals resample 31, 32 and 26 blocks of 300 km): boosting 0.135 [0.086, 0.183], 0.310 [0.241, 0.371], 0.200 [0.123, 0.298]; LSTM 0.142 [0.093, 0.194], 0.330 [0.267, 0.384], 0.201 [0.131, 0.294] (NLDAS, L4 surface, L4 root zone).",
+    "Against the pooled climatology they also win (0.15–0.19). The LSTM is clearly ahead of boosting only on L4 surface (0.028); for NLDAS and the root zone they tie. The physics-constrained model beats the rescale for L4 surface and the root zone, not NLDAS.",
     "The product leaves most to correct on L4 surface, where even the pooled climatology beats it; for NLDAS and the root zone the climatology's intervals span zero.",
-    "Drydown timescale (valid fits): product 3.1, 3.5, 2.5 days too short; boosting 0.7, 2.2, 2.1 too short; LSTM 2.0, 1.0, 1.2 too long, so the probe's lies between the two. The physics-constrained model is 12.9 and 10.1 days too slow on NLDAS and the root zone.",
+    "Drydown timescale (valid fits): product 3.1, 3.5, 2.5 days too short; boosting 0.7, 2.2, 2.1 too short; LSTM 2.1 too long, 0.1 and 1.6 too short. The physics-constrained model is 12.9 and 10.1 days too slow on NLDAS and the root zone.",
     "Cross-validation on the development stations gives the same ranking (backup); skill by region, climate and season is on the next slide.",
   ]);
 
@@ -511,7 +513,7 @@ async function main() {
   notes(s, [
     "Report Figure 3: boosting (blue) and the LSTM (orange) in the held-out regions, pooled and by region, aridity class and season; bars are 300 km-block intervals, so rough for a single region (8–13 blocks).",
     "Trends: the North is corrected best for NLDAS and the root zone; L4 surface is corrected everywhere, least in the Southeast and in winter. NLDAS skill falls from humid to semi-arid and turns negative in the arid class; the root zone is small in the humid class and winter and largest in the semi-arid class.",
-    "Arid NLDAS cells (11, all in the Southwest): boosting −0.06, LSTM −0.03. Here the product's drydown timescale is 2.4 days too long rather than too short, and boosting and the LSTM push it to 4.8 and 5.9, consistent with applying a correction learned where the product dries too fast. Arid stations are rare in training (30 of 974).",
+    "Arid NLDAS cells (11, all in the Southwest): boosting −0.06, LSTM −0.05. Here the product's drydown timescale is 2.4 days too long rather than too short, and boosting and the LSTM push it to 4.8 and 5.4, consistent with applying a correction learned where the product dries too fast. Arid stations are rare in training (30 of 974).",
     "Root-zone Southeast: the product's timescale is within 0.3 days of the probe's and the pooled curve is 62 days too slow, so the global rescale and the climatology make it worse. Without covariates boosting and the LSTM are worse than the product too; with them, +0.06 and +0.07.",
     "Same places were weakest in cross-validation.",
   ]);
@@ -535,10 +537,10 @@ async function main() {
   ], sideX, sideW, "RQ3 bullets");
   notes(s, [
     "RQ3 on the held-out test regions with the final models: each model against the same model, tuned the same way, without covariates; pooled over the three regions with 300 km-block intervals.",
-    "Boosting +0.043 [0.019, 0.062], +0.049 [0.022, 0.070], +0.044 [0.010, 0.080]; LSTM +0.038 [0.012, 0.058], +0.044 [0.013, 0.068], +0.059 [0.022, 0.102] (NLDAS, L4 surface, L4 root zone).",
-    "By region: largest in the root-zone Southeast (+0.11 boosting, +0.14 LSTM), where both models without covariates are worse than the product; about −0.01 in the root-zone Southwest (boosting [−0.032, −0.001]).",
-    "Permutation importance = relative rise in RMSE when one group of window-level inputs is shuffled across the test windows (3 repeats); the LSTM's daily series are not shuffled. Aridity and vegetation are also shuffled together, because they correlate between stations (Spearman about 0.5).",
-    "Importance (RMSE rise when shuffled): reference ET 2–5% for every model; rain before the window 3.5–4.2% on L4 surface; aridity with vegetation 5.2–5.9% in the root zone. The LSTM relies on the product's own trajectory far more than boosting does (4.5–12.2%), most in the root zone. Full table: report Table 4.",
+    "Boosting +0.043 [0.019, 0.062], +0.049 [0.022, 0.070], +0.044 [0.010, 0.080]; LSTM +0.035 [0.011, 0.056], +0.056 [0.025, 0.080], +0.041 [−0.003, 0.090] (NLDAS, L4 surface, L4 root zone). Every block interval is above zero except the LSTM's in the root zone.",
+    "By region: largest in the root-zone Southeast (+0.11 boosting, +0.14 LSTM), where both models without covariates are worse than the product; slightly negative in the root-zone Southwest (−0.01 boosting, −0.03 LSTM).",
+    "Permutation importance = relative rise in RMSE when one group of window-level inputs is shuffled across the test windows (3 repeats); every covariate is window-level, but the LSTM's daily product series are not shuffled. Aridity and vegetation are also shuffled together, because they correlate between stations (Spearman about 0.5).",
+    "Importance (RMSE rise when shuffled): reference ET 2–5% for every model; rain before the window 3.5–5.4% on L4 surface; aridity with vegetation 5.3–5.9% in the root zone. The LSTM relies on the product's own trajectory far more than boosting does (5.1–9.7%), most in the root zone. Full table: report Table 4.",
   ]);
 
   s = slideOf(pres, "TITLE_AND_BODY", S4,
@@ -559,7 +561,7 @@ async function main() {
   s = slideOf(pres, "TITLE_ONLY", S5, "Probe-trained corrections carry drydown shape to new regions, except arid ones");
   const landW = 5.0, rx = MX + landW + 0.25, rw = CONTENT_W - landW - 0.25;
   [["3–5 days", "shorter drydown timescale in the products than in the probes"],
-   ["13–32%", "lower trajectory error in held-out regions, with boosting or the LSTM"],
+   ["13–33%", "lower trajectory error in held-out regions, with boosting or the LSTM"],
    ["+0.04–0.06", "skill from rain, reference ET, vegetation, soil and aridity covariates"]].forEach(([big, small], i) => {
     const y = CONTENT_Y + i * 1.05;
     slide_stat(s, big, small, MX, y, landW, 0.95, `Landing stat ${i + 1}`);
@@ -621,30 +623,28 @@ async function main() {
     "So a correction needs window-level inputs (the product's trajectory and the rain), not only a per-site offset.",
   ]);
 
-  s = slideOf(pres, "TITLE_ONLY", SB, "Tuning took minutes for boosting and the MLP and hours for the LSTM, with the three products run at once");
+  s = slideOf(pres, "TITLE_ONLY", SB, "Tuning took minutes for boosting and the MLP and hours for the LSTM; a refit takes seconds to minutes");
   {
     const head = (text) => ({ text, options: { bold: true, color: PALETTE.title, fill: { color: PALETTE.fill } } });
     const rows = [
-      [head("Model"), head("Hardware (Klone)"), head("Final search (min): NLDAS / L4 surface / L4 root zone"), head("Total")],
-      ...SEARCH_MINUTES.map(([m, hw, mins]) => {
-        const total = mins.reduce((x, y) => x + y, 0);
-        return [m, hw, mins.join(" / "), total >= 120 ? `${(total / 60).toFixed(1)} h` : `${total} min`];
-      }),
+      [head("Model"), head("Hardware (Klone)"), head("Final search (min): NLDAS / L4 surface / L4 root zone"), head("Refit / predict (s), all products")],
+      ...COMPUTE.map(([m, hw, mins, refit]) => [m, hw, mins.join(" / "), refit]),
     ];
-    s.addTable(rows, { x: MX, y: CONTENT_Y, w: mainW, colW: [1.35, 1.65, 2.2, 0.8], fontFace: FONT, fontSize: 12,
+    s.addTable(rows, { x: MX, y: CONTENT_Y, w: mainW, colW: [1.3, 1.4, 1.9, 1.4], fontFace: FONT, fontSize: 12,
       color: PALETTE.text, border: { type: "solid", pt: 0.75, color: PALETTE.rule }, valign: "middle",
       margin: 0.06, objectName: "Cost table" });
-    tbd(pres, s, MX, CONTENT_Y + 2.4, mainW, 0.9, "Refit and prediction times on the same hardware (timing run on Klone)", "Timing TBD");
+    textBox(s, "Refit: the chosen setting on all development stations. Predict: all 16,454 test windows. Both on one CPU thread, except the LSTM's refit, on one RTX 6000",
+      MX, CONTENT_Y + 2.15, mainW, 0.6, { fontSize: 11, objectName: "Cost table note" });
   }
   sideBullets(s, [
     ["Parallel: ", "every setting and inner fold of a grid search ran in its own single-threaded process"],
-    ["GPUs: ", "four or five LSTM fits shared each RTX 6000"],
+    ["GPUs: ", "16 LSTM fits at once on four RTX 6000s"],
     ["Scale: ", "a decade of windows at every 9\u00A0km CONUS cell takes minutes to predict"],
   ], sideX, sideW, "Cost bullets");
   notes(s, [
-    "Final searches (report §4.5, Table C1): the three products were tuned at once. Boosting and the MLP shared one 40-core Klone CPU node, 13 cores per product (4 worker processes per model); the LSTMs shared one node's 8 RTX 6000 GPUs. Times exclude the two GPU job stops.",
-    "LSTM times are for the configuration with daily rain and reference ET; they will be replaced by the re-tuned LSTM's times.",
-    "GPU benchmark (docs/compute_table.md): an RTX 6000 runs one LSTM step 9–44 times faster than a Klone CPU core, with the same results; a full h64, 80-epoch fit goes from 61 s to 2.9 s.",
+    "Final searches (report §4.5, Table C1): the three products were tuned at once. Boosting and the MLP shared one 40-core Klone CPU node, 13 cores per product (4 worker processes per model); the LSTMs ran on four RTX 6000 GPUs, 6, 6 and 4 fits at once, 4.2 h in all.",
+    "Refit and predict on Klone (output/benchmarks/final_models/times.csv): boosting and the MLP on one Xeon Gold 6230 thread; the LSTM's refit on one RTX 6000 and its prediction on the same node's CPU. The MLP's 801 s is almost all L4 surface, at batch size 4 (765 s).",
+    "GPU benchmark (docs/compute_table.md, measured with the first LSTM's 50 daily inputs): an RTX 6000 runs one LSTM step 9–44 times faster than a Klone CPU core, with the same results.",
     "Scale: roughly 10^5 cells at 9 km and about 36 windows per cell per decade, a few million windows. Probe truth for training, not compute, is the limit.",
   ]);
 
@@ -685,9 +685,9 @@ async function main() {
   }
   notes(s, [
     "Each neural model's final setting trained on each of the 5 CV folds, with training and held-out loss logged after every epoch (scripts/evaluate/learning_curves.py; report Figure 5 adds the fold range).",
-    "Lowest point of the fold-mean held-out curve: LSTM epoch 36, 22 and 40 of 40; MLP epoch 44, 12 and 55 of 80 (NLDAS, L4 surface, L4 root zone).",
-    "At the last epoch each fold's held-out loss is on average within 3% of its lowest for the LSTM, and within 1.4% for the MLP except on NLDAS surface (5.3%).",
-    "The surface MLPs are flat and noisy from the first epochs, so their epoch count matters little.",
+    "Lowest point of the fold-mean held-out curve: LSTM epoch 36 of 40, 3 of 20 and 6 of 10; MLP epoch 44, 12 and 55 of 80 (NLDAS, L4 surface, L4 root zone).",
+    "At the last epoch each fold's held-out loss is on average within 0.4% (NLDAS) and 5.3% (L4) of its lowest for the LSTM, and within 1.4% for the MLP except on NLDAS surface (5.3%).",
+    "The L4 LSTMs and the surface MLPs are flat and noisy after the first epochs, so their epoch count matters little.",
   ]);
 
   s = slideOf(pres, "TITLE_ONLY", SB, "Cross-validation on the development stations agrees with the test regions");
@@ -702,12 +702,13 @@ async function main() {
     ["Same ranking as the test regions: ", "boosting and the LSTM above the global rescale for every product"],
     ["Every fold agrees: ", "both beat the product in all five folds"],
     ["Gains are largest in the first days after rain; ", "they fade over weeks except on L4 surface"],
+    ["CV LSTM: ", "the first version, which also read daily rain and reference ET"],
   ], sideX, sideW, "CV bullets");
   notes(s, [
     "Spatial cross-validation on the 974 development stations: each cell is scored by models trained without its 300 km block, over 604, 626 and 507 cells. Skill = 1 − RMSE_model / RMSE_product of the probe's Δs(t), cell-equal; intervals resample the 300 km blocks.",
     "Boosting 0.119 [0.096, 0.148], 0.379 [0.321, 0.424], 0.160 [0.104, 0.210]; LSTM 0.131 [0.107, 0.162], 0.399 [0.342, 0.441], 0.158 [0.100, 0.206] (NLDAS, L4 surface, L4 root zone).",
     "Fold skill 0.09–0.17, 0.33–0.42, 0.09–0.22. By day since rain the gain is largest on days 1–4 (NLDAS 0.14–0.17, root zone 0.15–0.19) and falls to 0.03–0.09 by days 25–29; L4 surface stays above 0.2.",
-    "Test skill is at or above CV for NLDAS and the root zone and lower for L4 surface (LSTM 0.32 vs 0.40). The test regions are other places and climates, so this describes the two station sets, not a cost of distance.",
+    "The CV LSTM is the first LSTM, which also read daily rain and reference ET; the re-tuned LSTM has no CV runs. Boosting's test skill is at or above CV for NLDAS and the root zone and lower for L4 surface (0.31 vs 0.38). The test regions are other places and climates, so this describes the two station sets, not a cost of distance.",
   ]);
 
   [["Gradient boosting corrects each window from the product's trajectory and covariates", FIG.boosting, 1.293, "Boosting diagram"],

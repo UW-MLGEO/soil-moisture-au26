@@ -1,0 +1,25 @@
+# Timing of the final LSTM (scripts/hpc/time_job.sh with JOB=gpu): one RTX 6000 of the ml4ml group's gpu-rtx6k
+# partition (not preemptible), 4 CPUs, 32 GB, 1 h limit. Launch after the LSTM's final run is done and the code is
+# synced; --down releases the node when the job ends:
+#   cd ../skypilot-hyak && pixi run sky launch -c smdd-time-gpu ../soil-moisture-au26/scripts/hpc/sky_time_gpu.yaml --down -d -y
+resources:
+  infra: slurm/klone/gpu-rtx6k
+  accelerators: RTX6K:1
+  cpus: 4
+  memory: 32
+
+envs:
+  JOB: gpu
+  DATASETS: ""       # empty: all three
+  TUNE_BASE: ""      # empty: /gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11 ($USER on Klone = NetID)
+
+config:
+  slurm:
+    sbatch_options:
+      account: gpu-rtx6k-ml4ml
+      time: "1:00:00"
+
+run: |
+  : "${TUNE_BASE:=/gscratch/scrubbed/$USER/sm-drydown/final-2026-12-11}"; export TUNE_BASE
+  mkdir -p "$TUNE_BASE/logs"
+  bash "$TUNE_BASE/repo/scripts/hpc/time_job.sh" 2>&1 | tee -a "$TUNE_BASE/logs/time_gpu_$(date -u +%Y%m%dT%H%M%SZ).log"

@@ -1,7 +1,7 @@
 # Slide outline: final presentation
 
 Status: 2026-12-12, matches the report draft: the held-out test regions are the RQ2 result and
-cross-validation is backup. **TBD:** refit and prediction times, and the re-tuned LSTM's numbers. Talk in finals week, 12–15 min (the course pages say 10–15 in one place
+cross-validation is backup. LSTM numbers are for the re-tuned LSTM on boosting's inputs. Talk in finals week, 12–15 min (the course pages say 10–15 in one place
 and 12–15 in another, so plan for 13 and finish under 15). The deck is built as a .pptx by
 `docs/report/slides/build_deck.js` (`pixi run -e report slides` -> `output/slides/final_talk.pptx`) and
 imported into Google Slides. Every slide has its final claim title.
@@ -138,12 +138,16 @@ within/between-station charts, the compute table, the learning curves and the cr
   dataset (final_test `metrics.csv`). The baselines come first, so they appear before the learned
   models. Bullets: skill against the product per dataset; a rescale is not enough (the learned models
   add 0.07–0.12); the drydown timescale moves toward the probe's but not onto it; CV agrees (backup).
-- **Say** (report §4.2, Table 3; scored once; intervals resample 31, 32 and 26 blocks of 300 km):
-  - Boosting 0.135 / 0.310 / 0.200 and LSTM 0.144 / 0.321 / 0.216 against the product; above the
-    rescale and the pooled climatology, every block interval above zero. The LSTM leads by 0.011–0.021.
+- **Say** (report §4.2, Table 3; intervals resample 31, 32 and 26 blocks of 300 km):
+  - Say plainly that the test regions were scored twice: the first final LSTM also read daily rain and
+    reference ET, and was re-tuned on boosting's inputs so the two compare fairly; the other models'
+    predictions are identical in both passes.
+  - Boosting 0.135 / 0.310 / 0.200 and LSTM 0.142 / 0.330 / 0.201 against the product; 0.06–0.11 above
+    the rescale and 0.15–0.19 above the pooled climatology, every block interval above zero. The LSTM is
+    clearly ahead only on L4 surface (0.028); for NLDAS and the root zone the two tie.
   - L4 surface leaves the most to correct: even the pooled climatology beats it.
-  - Drydown timescale: the product is 2.5–3.5 days too short; boosting stays short, the LSTM
-    overshoots by 1–2 days, so the probe's lies between them.
+  - Drydown timescale: the product is 2.5–3.5 days too short; boosting stays short, the LSTM overshoots
+    on NLDAS, matches the probe on L4 surface and stays short in the root zone.
 - **Take the most time here.** Report each score with its test set and interval.
 
 ### 8. The correction fails in arid NLDAS cells and helps little in the humid root zone and in winter
@@ -153,7 +157,7 @@ within/between-station charts, the compute table, the learning curves and the cr
   Bullets: arid NLDAS cells; the humid root zone; what a user should expect.
 - **Say:** the North is corrected best for NLDAS and the root zone, L4 surface everywhere. In the 11
   arid NLDAS cells, all in the Southwest, the product's drydown timescale is already 2.4 days too long,
-  and boosting and the LSTM lengthen it to 4.8–5.9, consistent with applying a correction learned where
+  and boosting and the LSTM lengthen it to 4.8–5.4, consistent with applying a correction learned where
   the product dries too fast. Root-zone Southeast: the product's timescale is within 0.3 days of the
   probe's; the rescale and the pooled curve make it worse, and only the covariates give the learned
   models their small gain. For a user: expect no correction in arid climates.
@@ -208,17 +212,18 @@ In the deck, in this order:
 - B2. Drydown timescales vary more within stations than between them: paired bar charts of
   within- vs between-station spread for the probe and the product − probe difference
   (rq1 `tables/T9_within_between.csv`; probe 13.0 / 11.7 / 24.8 vs 8.6 / 8.0 / 16.6 days).
-- B3. Tuning took minutes for boosting and the MLP and hours for the LSTM, with the three products run
-  at once: native table of report Table C1 (hardware and final search minutes per product, summed),
-  a **TBD** box for refit and prediction times on the same hardware, and bullets on the
-  parallelization, GPU sharing and the CONUS-scale estimate.
+- B3. Tuning took minutes for boosting and the MLP and hours for the LSTM; a refit takes seconds to
+  minutes: native table of report Table C1 (Klone hardware, final search minutes per product, refit and
+  predict seconds summed over the products, from output/benchmarks/final_models/times.csv), and bullets
+  on the parallelization, GPU sharing and the CONUS-scale estimate.
 - B4. At the chosen epoch counts, held-out loss is level or still falling: little overfitting. Six
   native charts, lines on a numeric epoch axis (MLP and LSTM × three products), training and held-out loss per epoch, mean over
   the 5 CV folds (`learning_curves.csv` in the final run dirs; report Figure 5 has the fold range).
   Provisional until the final settings are reviewed (docs/final_tuning.md).
 - B5. Cross-validation on the development stations agrees with the test regions: native columns of CV
   skill per model and dataset (tuned CV runs' `metrics.csv`), with bullets on the same ranking, fold
-  agreement and gains by day since rain (report §4.2, last paragraph).
+  agreement and gains by day since rain (report §4.2, last paragraph). Its LSTM is the first version,
+  with daily rain and reference ET; the re-tuned LSTM has no CV runs.
 - B6–B8. Model diagrams: boosting (D1), end-to-end parametric (D3), forward LSTM (D4).
 - B9. **TBD:** window-regime comparison (report Appendix B, Tables B2–B3); hyperparameter grids and chosen values; methods tried and
   not reported (Appendix A). RQ1 by window regime (rq1 F6): window selection flips the sign of the

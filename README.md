@@ -120,6 +120,9 @@ pixi run python scripts/models/train.py --windows-dir $P/windows/nldas_rainwin10
 pixi run python scripts/evaluate/evaluate.py --run-dir output/models/2015-2025_nldas_rainwin10e2_final_test --jobs 8
 pixi run python scripts/evaluate/interpret.py --run-dir output/models/2015-2025_nldas_rainwin10e2_final_test
 pixi run python scripts/evaluate/test_summary.py > docs/test_results.md
+# fit and predict time of the final models on Klone (report §4.5; scripts/hpc/sky_time_{cpu,gpu}.yaml), e.g.
+pixi run python scripts/benchmark/time_final_models.py --dataset l4_rootzone --models boosting \
+  parametric_end_to_end --out output/benchmarks/final_models/times.csv
 
 # 8. RQ1 (probe vs product drying), from the CHIRPS windows plus probe- and product-guided windows (folders
 #    windows/<product> and windows/<product>_productwin, each with its inputs and daily forcing)

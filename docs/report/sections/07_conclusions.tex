@@ -7,7 +7,7 @@ After rain, SMAP L4 and NLDAS-2 Noah both dry faster than co-located probes: the
 within stations than between them, so a correction needs window-level inputs, not only
 a per-site offset. In three held-out regions, boosting and an LSTM correct each product's drydown
 better than the uncorrected product, a pooled probe climatology and a global rescale, lowering the error
-of the probe's trajectory by 13--14\% (NLDAS), 31--32\% (L4 surface) and 20--22\% (L4 root zone), with
+of the probe's trajectory by 13--14\% (NLDAS), 31--33\% (L4 surface) and 20\% (L4 root zone), with
 similar skill in spatial cross-validation; covariates add 0.04--0.06 in skill. The correction fails in arid climates, where the NLDAS drydown timescale is already too long. Next steps are a level-and-range model that returns the
 corrected shape in \unitsm, applying the correction at cells without probes, and sparse equation
 discovery on the pooled windows to find a drying law directly from the data.

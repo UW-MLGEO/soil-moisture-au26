@@ -10,11 +10,11 @@ and in the root zone aridity and vegetation together rank among the top three in
 learned model (\S\ref{sec:rq3}). In the test regions skill is lowest in arid NLDAS cells, the humid
 root zone and winter (\S\ref{sec:test}, \S\ref{sec:failures}), as it was in cross-validation.
 
-In the held-out regions, boosting and the LSTM add 0.07--0.12 in skill over the global rescale
-(Table~\ref{tab:test}). Their skill against the product, 0.14--0.32 in regions they were not trained
+In the held-out regions, boosting and the LSTM add 0.06--0.11 in skill over the global rescale
+(Table~\ref{tab:test}). Their skill against the product, 0.13--0.33 in regions they were not trained
 on, exceeds what perfectly known per-site offsets would give in sample at the development stations
 (0.10--0.25, \S\ref{sec:rq1}), so part of the correction must come from what varies between windows at
-a cell. The LSTM's lead over boosting is small (0.011--0.021). The physics-constrained model, whose
+a cell. The LSTM's lead over boosting is small, and clear only on L4 surface. The physics-constrained model, whose
 curve must follow the drying law, fails to beat the global rescale on NLDAS, and its positive RMSE skill
 alongside drydown timescales 10--13 days too slow on NLDAS and the root zone suggests that it fits the
 large early changes of a drydown better than its tail.
