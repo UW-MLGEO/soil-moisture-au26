@@ -1,0 +1,292 @@
+% 04_results.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Results}\label{sec:results}
+
+% \begin{draftnote}
+% RQ1 (\S\ref{sec:rq1}) is drafted from the final statistics. RQ2 and RQ3 (\S\ref{sec:test},
+% \S\ref{sec:rq3}) are drafted from the tuned CV runs of 2026-12-11 (\path{docs/tuning_cv_tables.md};
+% runs \path{output/models/2015-2025_*_rainwin10e2_cv*}); the user is reviewing them, and text that
+% depends on the four open points for review is held in draft notes. The regime comparison in
+% Appendix \ref{app:regimes} is from development CV runs with fixed hyperparameters
+% (\path{output/reports/2015-2025_window_regimes/}, 2026-12-10); tuning covered only the CHIRPS windows.
+% Test regions, RQ3 and the failure case (\S\ref{sec:test}--\S\ref{sec:failures}): the one scoring of
+% 2026-12-12 (\path{docs/test_results.md}).
+% \end{draftnote}
+
+\subsection{How the products dry relative to the probes (RQ1)}\label{sec:rq1}
+
+% \begin{draftnote}
+% Source: \path{output/reports/2015-2025_rq1/} (\path{scripts/evaluate/rq1.py}; T5 differences, T6
+% Kruskal--Wallis, T8 levels, T9 within/between IQRs, T7 offset ceiling). Numbers checked against the
+% rerun of 2026-12-10.
+% \end{draftnote}
+
+\noindent\textbf{Approach.} For each window, $\tau$ (Eq.~\ref{eq:tau}) and $q$ (Eq.~\ref{eq:q}) are fitted separately to the probe and the
+product; we report valid fits ($R^2 \geq 0.7$) and note where all converged fits differ. To see whether
+the products' errors depend on climate and season, we summarize the fits over all windows and within
+groups: the UNEP aridity class of the station's TerraClimate P/PET (humid $\geq 0.65$, dry subhumid
+0.5--0.65, semi-arid 0.2--0.5, arid $< 0.2$) and the season of day 0. Each summary is a cell-equal median
+(the median over cells of each cell's median) with a 95\% interval from resampling cells and 300~km
+blocks, and Kruskal--Wallis tests compare cell medians across classes. Spread within stations is the median over
+stations of each station's interquartile range (IQR), and spread between stations is the IQR of station
+medians, for stations with at least 5 windows.
+
+\noindent\textbf{The products decay faster than the probes.} Each product's $\tau$ is shorter than its
+probe's, by 3.3, 4.6 and 3.2 days for the NLDAS surface, L4 surface and L4 root-zone pairings (every
+95\% interval above 2 days), and it is shorter at most stations. The gap opens early: the product's
+decline starts faster, and its drying rate matches the probe's only from day 3 on.
+
+\noindent\textbf{$\tau$ varies more within stations than between them.} For the probe's $\tau$ and for
+the product--probe difference alike, the within-station IQR is 1.4--1.7 times the between-station IQR
+(for the NLDAS probe, 13.0 against 8.6 days). A correction therefore needs window-level inputs, not only a fixed adjustment per station.
+
+\noindent\textbf{Probe $\tau$ increases from humid to drier classes, but L4's does not}
+(Figure~\ref{fig:groups}a). L4's shortfall therefore grows toward drier classes, at the surface from
+about 3 days in the humid class to 5--7 days, and in the root zone from under 1 day to 4--12 days
+($p < 0.001$). NLDAS $\tau$ lengthens with the probe's, so its shortfall stays at 3--4 days in every
+class ($p = 0.42$).
+
+\noindent\textbf{$q$ is seasonal in both series} (Figure~\ref{fig:groups}b). In the probe and the
+product alike it is high in winter (7--12) and low in summer (1.4--2.6). In Eq.~\ref{eq:q}, $q = 1$ gives the
+exponential decay of Eq.~\ref{eq:tau}, and a larger $q$ makes the loss rate fall more steeply as
+moisture declines. Winter drydowns therefore drop quickly and then nearly level off, while summer
+drydowns are close to exponential. The product's $q$ is usually slightly above the probe's; the gap
+is large only for L4 surface in winter.
+
+\noindent\textbf{A fixed correction per site would remove less than half of the error.} As a best case
+for such a correction, we take each cell's average product error on each window day, 
+computed from that cell's own probe record at the development stations, and subtract it from
+the product. Even with the probe record known, this removes only 23--48\% of the product's squared
+$\ds$ error. The rest of the error varies within stations, as $\tau$ does.
+
+% \begin{draftnote}
+% Source: \path{output/reports/2015-2025_rq1/tables/T7_offset_ceiling.csv} (offsets by cell $\times$ day;
+% by cell only: 0.05, 0.18, 0.05). The tuned CV skill of boosting (0.119 / 0.379 / 0.160) and the LSTM
+% (0.131 / 0.399 / 0.158) exceeds this bound; the comparison is drawn in \S\ref{sec:discussion}.
+% \end{draftnote}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{\rqonefigs/F7_aridity_season.png}
+  {\includegraphics[width=0.8\linewidth]{\rqonefigs/F7_aridity_season.png}}
+  {\placeholderfig{\tbd: RQ1 figure (\texttt{rq1.py})}}
+\caption{Probe (open markers, dashed lines) and product (filled markers, solid lines) drydown shape on
+the CHIRPS windows (development stations, valid fits). (a) $\tau$ by UNEP aridity class, wet to dry;
+(b) $q$ by season of day 0. Dots are cell-equal medians and bars 95\% cell-bootstrap intervals. Each
+series uses its own valid fits, so the gap between them need not equal the paired differences in the
+text.}\label{fig:groups}
+\end{figure}
+
+\subsection{Skill in the held-out test regions (RQ2)}\label{sec:test}
+
+% \begin{draftnote}
+% Development, CHIRPS windows, fixed settings: the two-stage parametric
+% model's skill against the pooled climatology was $-0.045$, $-0.043$, $0.026$ vs $0.135$, $0.125$, $0.126$
+% for the end-to-end model (NLDAS, L4 surface, L4 root zone). Not reported (\S\ref{sec:models}); kept
+% here only as a record.
+% \end{draftnote}
+
+\noindent\textbf{Approach.} The test regions are scored once, after every choice is frozen, by the final
+models refit on all development stations (\S\ref{sec:models}), over 114, 118 and 88 cells (6,817, 6,124
+and 3,513 windows) for the NLDAS surface, L4 surface and L4 root-zone pairings. Skill is cell-equal and
+pooled over the three regions, with 95\% intervals from resampling the 300~km blocks of the CV grid (31,
+32 and 26 blocks); these are wider than intervals from resampling cells because neighbouring cells share
+errors (Table~\ref{tab:test}). Figure~\ref{fig:testskill} breaks boosting and the LSTM down by region,
+aridity class and season; a region holds only 8--13 blocks, so those intervals are rough.
+
+\noindent\textbf{Boosting and the LSTM beat both references and the global rescale for every product}
+(Table~\ref{tab:test}). They lower the uncorrected product's error most for L4 surface and least for
+NLDAS, and beat the global rescale by 0.07--0.12 and the pooled climatology by 0.15--0.19, with every
+block interval above zero. The LSTM is ahead of boosting for every product, but only by 0.011--0.021, and
+its interval excludes zero only in the root zone. The physics-constrained model falls between the global
+rescale and boosting for L4 surface and the root zone, but does no better than the global rescale on
+NLDAS.
+
+\noindent\textbf{How much a product leaves to correct differs by product.} For L4 surface even the
+pooled climatology beats the uncorrected product; for NLDAS and the root zone its intervals span zero.
+
+\noindent\textbf{Skill differs between regions} (Figure~\ref{fig:testskill}). The North is corrected best
+for NLDAS and the root zone, and L4 surface is corrected well everywhere but least in the Southeast. Two
+pairings gain little: the NLDAS Southwest, where the intervals include zero, and the root-zone
+Southeast. Both are failure cases (\S\ref{sec:failures}).
+
+\noindent\textbf{Climate and season shape skill} (Figure~\ref{fig:testskill}). For NLDAS, skill falls from
+the humid and dry subhumid classes to the semi-arid class, turns negative in the arid class, and is
+lowest in summer. In the root zone it is small in the humid class and in winter and largest in the
+semi-arid class. L4 surface is corrected in every group, least in winter.
+
+\noindent\textbf{The learned corrections move the drydown timescale toward the probe's, but not onto
+it} (Table~\ref{tab:test}). The uncorrected product's drydown timescale is 2.5--3.5 days too short.
+Boosting leaves it less short and the LSTM overshoots by 1--2 days, so the probe's timescale lies
+between the two, in valid fits and over all converged fits alike. The physics-constrained model is close
+for L4 surface but 10--13 days too slow for NLDAS and the root zone, so its curves decline too slowly
+although their RMSE skill is positive, and the pooled climatology's root-zone curve is nearly flat.
+
+\noindent\textbf{Cross-validation on the development stations agrees.} There each cell is scored by
+models trained without its 300~km block, over 604, 626 and 507 cells across the contiguous United
+States. Boosting and the LSTM reach a skill of 0.12--0.13, 0.38--0.40 and 0.16 against the uncorrected
+product, again above the global rescale for every product and above the uncorrected product in all five
+folds. Their gains are largest in the first days after rain; for NLDAS and the root zone they fade over
+the following weeks, while for L4 surface they persist. Test skill is at or above cross-validation skill
+for NLDAS and the root zone and lower for L4 surface. The test stations are in other regions and
+climates, so this comparison describes the two station sets rather than measuring a cost of distance.
+
+% \begin{draftnote}
+% Scored once, 2026-12-12, at the user's request (``run the evaluation on the held out test set''),
+% with the settings chosen by the widening rule (the root-zone LSTM's setting and the NLDAS MLP's 80
+% epochs left as chosen). Sources: \path{docs/test_results.md} (\path{scripts/evaluate/test_summary.py});
+% runs \path{output/models/2015-2025_*_rainwin10e2_final_test*} (\texttt{train.py --mode final\_test
+% --fitted-from}, no refit). Block counts (stations with windows / blocks): North 40 / 13, 40 / 13, 22 /
+% 10; Southeast 35 / 9, 37 / 10, 31 / 8; Southwest 75 / 9, 74 / 9, 44 / 8. Pairwise and
+% against-climatology intervals per region: \path{docs/test_results.md}.
+% Decided by the user 2026-12-12: the test regions are the RQ2 result; the CV table was dropped and CV
+% kept as one supporting paragraph. Later the same day: per-region and aridity/season breakdowns moved
+% from tables to Figure fig:testskill (\path{scripts/evaluate/test_skill_figure.py}); compute table and
+% learning curves moved to Appendix app:compute. CV sources: \path{docs/tuning_cv_tables.md} (pooled CV skill:
+% climatology $-0.069$ / 0.270 / $-0.011$; global rescale 0.063 / 0.327 / 0.110; parametric 0.058 /
+% 0.362 / 0.118; boosting 0.119 / 0.379 / 0.160; LSTM 0.131 / 0.399 / 0.158; CV drydown-timescale
+% error and aridity/season breakdowns there) and \path{docs/tuning_cv_diagnostics.md} (skill per fold;
+% error by day since rain with block intervals, days with at least 10 cells; not computed for the test
+% regions).
+% \end{draftnote}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Pooled results in the held-out test regions on the CHIRPS windows. Skill:
+$1 - \mathrm{RMSE}_\mathrm{model}/\mathrm{RMSE}_\mathrm{uncorrected}$ of the probe's \ds\ trajectory
+(normalized units, cell-equal; 114, 118 and 88 cells), with 95\% intervals from resampling 300~km blocks
+(31, 32 and 26 blocks). $\tau$ error: drydown timescale of the model minus the probe's, in days (cell
+median over windows with valid probe and model fits; over all converged fits the errors differ by at
+most about 1 day). Skill against the global rescale and the climatology, and per region:
+\path{docs/test_results.md}. Bold: the highest skill and the $\tau$ error closest to zero for each
+product.}\label{tab:test}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{NLDAS surface} & \multicolumn{2}{c}{L4 surface} & \multicolumn{2}{c}{L4 root zone} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Model & Skill & $\tau$ error & Skill & $\tau$ error & Skill & $\tau$ error \\
+\midrule
+Uncorrected product & -- & $-3.1$ & -- & $-3.5$ & -- & $-2.5$ \\
+Pooled climatology & $-0.059$ {\footnotesize[$-0.133$, 0.022]} & 4.6 & 0.187 {\footnotesize[0.082, 0.272]} & 6.6 & 0.044 {\footnotesize[$-0.094$, 0.183]} & 47.8 \\
+Global rescale & 0.075 {\footnotesize[0.033, 0.123]} & $-3.0$ & 0.249 {\footnotesize[0.156, 0.323]} & $-2.8$ & 0.108 {\footnotesize[0.019, 0.201]} & $-1.5$ \\
+Parametric MLP & 0.074 {\footnotesize[0.012, 0.141]} & 12.9 & 0.292 {\footnotesize[0.223, 0.349]} & {\boldmath$-0.5$} & 0.181 {\footnotesize[0.098, 0.283]} & 10.1 \\
+Boosting & 0.135 {\footnotesize[0.086, 0.183]} & {\boldmath$-0.7$} & 0.310 {\footnotesize[0.241, 0.371]} & $-2.2$ & 0.200 {\footnotesize[0.123, 0.298]} & $-2.1$ \\
+LSTM & \textbf{0.144} {\footnotesize[0.096, 0.195]} & 2.0 & \textbf{0.321} {\footnotesize[0.258, 0.381]} & 1.0 & \textbf{0.216} {\footnotesize[0.140, 0.309]} & \textbf{1.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{\devfigs/test_skill_groups.png}
+  {\includegraphics[width=0.85\linewidth]{\devfigs/test_skill_groups.png}}
+  {\placeholderfig{Test skill by group (\path{scripts/evaluate/test_skill_figure.py})}}
+\caption{Skill of boosting (blue) and the LSTM (orange) against the uncorrected product in the held-out
+test regions: pooled, and by test region, UNEP aridity class and season of day 0. Dots: cell-equal
+skill; bars: 95\% intervals from resampling 300~km blocks (8--13 blocks per region, so the group
+intervals are rough). Groups of fewer than 10 cells are left empty.}\label{fig:testskill}
+\end{figure}
+
+\subsection{What the covariates add (RQ3)}\label{sec:rq3}
+
+\noindent\textbf{Approach.} RQ3 is answered on the test regions with the final models. Boosting and the
+LSTM are each compared with the same model, tuned the same way, without covariates. Grouped permutation
+importance is the relative rise in RMSE when one group of window-level inputs is shuffled across the
+test windows (three repeats; the LSTM's daily series are not shuffled). Aridity and vegetation are also
+shuffled together, because they correlate between stations (Spearman $\rho \approx 0.5$ on development
+stations).
+
+\noindent\textbf{Covariates help for every product} (Table~\ref{tab:rq3}, top). Pooled, they add
+0.04--0.06 in skill to both models for every product, with every block interval above zero. The gain is
+uneven between regions: it is largest in the root-zone Southeast, where both models without covariates
+are worse than the uncorrected product, and slightly negative in the root-zone Southwest.
+
+\noindent\textbf{Which inputs matter} (Table~\ref{tab:rq3}, bottom). The LSTM relies on the product's
+trajectory far more than boosting does, most of all in the root zone. Reference ET matters for both
+models on every product, rain before the window most on L4 surface, and rain inside the window hardly
+at all. In the root zone, aridity and vegetation together are among the most important groups, and
+shuffling them together costs more than shuffling either alone.
+
+% \begin{draftnote}
+% Decided by the user 2026-12-11: ablations and importance on the test regions only. Sources:
+% \path{docs/test_results.md}; \texttt{importance\_summary.csv} in the final\_test runs. Physics-constrained
+% model importance, NLDAS / L4 surface / root zone: product 12.6 / 12.9 / 12.5\%, reference ET 5.3 / 3.0 /
+% 3.1\%, aridity + vegetation 1.2 / 2.2 / 5.6\%. Without covariates, the product group: boosting 1.0 /
+% 7.4 / 2.2\%, LSTM 10.4 / 5.2 / 8.4\%. Per-region gains, North: boosting 0.072, 0.057, 0.047; LSTM 0.064,
+% 0.067, 0.064. The CV ablation, kept as a record: boosting with vs without covariates 0.040, 0.050, 0.037.
+% \end{draftnote}
+
+\begin{table}[htbp]
+\centering\small
+\caption{What the covariates add in the held-out test regions. Top: skill of each model against the same
+model without covariates, pooled, with 95\% block intervals (per region:
+\path{docs/test_results.md}). Bottom: grouped permutation importance,
+the relative rise in cell-equal trajectory RMSE when a group of window-level inputs is shuffled across
+the test windows (mean of three repeats). Bold: the larger gain for each product and each model's most
+important input group. B: boosting; L: LSTM.}\label{tab:rq3}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{NLDAS surface} & \multicolumn{2}{c}{L4 surface} & \multicolumn{2}{c}{L4 root zone} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+ & B & L & B & L & B & L \\
+\midrule
+Gain from covariates & \textbf{0.043} & 0.038 & \textbf{0.049} & 0.044 & 0.044 & \textbf{0.059} \\
+\quad 95\% block interval & {\footnotesize [0.019, 0.062]} & {\footnotesize [0.012, 0.058]} & {\footnotesize [0.022, 0.070]} & {\footnotesize [0.013, 0.068]} & {\footnotesize [0.010, 0.080]} & {\footnotesize [0.022, 0.102]} \\
+\midrule
+Product trajectory & 0.8\% & \textbf{5.5\%} & 1.0\% & \textbf{4.5\%} & 2.7\% & \textbf{12.2\%} \\
+Rain before the window & 1.5\% & 2.5\% & \textbf{4.1\%} & 4.2\% & 2.5\% & 3.5\% \\
+Rain in the window & 0.1\% & $-0.2$\% & 0.0\% & $-0.3$\% & 0.0\% & 0.1\% \\
+Reference ET & \textbf{4.7\%} & 4.0\% & 3.0\% & 4.1\% & 2.0\% & 5.2\% \\
+Aridity & 0.2\% & 0.5\% & $-0.4$\% & $-0.6$\% & 5.0\% & 2.9\% \\
+Vegetation & 1.5\% & 2.5\% & 1.8\% & 2.8\% & 0.2\% & 1.4\% \\
+Aridity + vegetation & 1.4\% & 3.0\% & 1.1\% & 1.8\% & \textbf{5.9\%} & 5.2\% \\
+Soil & 1.0\% & 1.3\% & 0.7\% & 1.9\% & 1.0\% & 1.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the correction fails}\label{sec:failures}
+
+\noindent\textbf{Arid NLDAS cells.} In the 11 arid NLDAS test cells no model beats the uncorrected
+product, and boosting and the LSTM are worse (Figure~\ref{fig:testskill}); in cross-validation the arid class
+was no better than the product either. There the uncorrected product's drydown timescale is already 2.4 days too long rather
+than too short, and boosting and the LSTM lengthen it further, to 4.8 and 5.9 days too long. This is
+consistent with applying a correction learned where the product dries too fast; arid stations are rare
+in training (\S\ref{sec:generalization}). All 11 cells are in the Southwest, the region corrected least.
+
+\noindent\textbf{The humid root-zone Southeast.} Boosting and the LSTM gain little there
+(Figure~\ref{fig:testskill}). The
+product's drydown timescale is already within 0.3 days of the probe's, and the pooled curve is 62 days
+too slow there, so the global rescale and the climatology
+make the product worse. Here the covariates are what make the correction work: without them both
+models are worse than the uncorrected product (\S\ref{sec:rq3}). A user should not expect a correction
+in arid climates, and should expect only a small one in the humid root zone and in winter.
+
+% \begin{draftnote}
+% Sources: \path{docs/test_results.md} (aridity rows and $\tau$ error by group; region rows). NLDAS arid
+% cells: climatology $-0.29$, global rescale $-0.05$ [$-0.12$, 0.03], parametric $-0.13$; uncorrected
+% $\tau$ error $+2.4$ d, boosting $+4.8$, LSTM $+5.9$ (valid fits). Root-zone Southeast $\tau$ error:
+% uncorrected $-0.2$ d, climatology $+61.7$. A single-window example (the probe rises on a CHIRPS-dry
+% day, cropland) was not drawn.
+% \end{draftnote}
+
+\subsection{Training and inference cost}\label{sec:compute}
+
+We tuned the three products at once, running every setting--inner-fold fit of a grid search in its own
+single-threaded worker process: boosting and the MLP on one 40-core Klone CPU node (13 cores per
+product), where their searches took 25 and 84 minutes in all, and the LSTMs on one node's 8 RTX 6000
+GPUs (four or five fits per GPU), where they took about 6.5 hours (Table~\ref{tab:compute}). \tbd: refit
+and prediction times on the same hardware.
+
+% \begin{draftnote}
+% LSTM search time without the GPU job stops, from the rounds.json start/finish times and the job log
+% (docs/tuning_execution_plan.md \S10.7): NLDAS 23:08:06Z--00:59:18Z (relaunch to done) less the 4-min
+% restart gap (00:31--00:35Z) = 107 min; L4 surface 23:08Z--00:49:56Z less 4 min = 98 min; L4 root zone
+% rounds 0--1 of the first job 19:19:47Z--21:44:58Z (145 min) + round 2 after the relaunch
+% 23:08Z--23:49:12Z (41 min) + re-selection under the batch floor (2 min) = 188 min; sum 393 min. The
+% LSTM without covariates ran alongside on the same GPUs. Boosting and MLP: sums of docs/final_tuning.md
+% \S6 (8+10+7, 9+68+7 min). One fit: model\_times.csv fold-1 fits (3.3+22.3+6.4 s, 7.8+5.5+2.0 s,
+% 144+479+60 s). Predict: docs/test_results.md (100+80+55, 27+22+16, 153+200+88 ms; 6,817+6,124+3,513
+% windows).
+% \end{draftnote}

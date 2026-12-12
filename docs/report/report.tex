@@ -1,0 +1,136 @@
+% Final report, MLGEO final project (research-paper track).
+% Build from the repository root:  pixi run -e report report   ->  output/report/report.pdf
+% Engine: Tectonic (XeTeX), which runs BibTeX itself. References: docs/report/references.bib.
+\documentclass[final]{agujournal2025}
+% AGU journal template, manuscript mode: agujournal2025.cls from
+% https://github.com/AGU-Publications/agujournal2025-latex-template (provenance in README.md here).
+% [final] = single spacing, no line numbers. The [published] mode needs system STIX Two fonts and is not used.
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,makecell}
+\usepackage[breakable]{tcolorbox}
+\usepackage{comment}
+
+% ---------------------------------------------------------------------------
+% Draft notes (yellow boxes) for open decisions. \shownotesfalse hides them.
+% Every \tbd marker and every note must be gone before submission.
+\newif\ifshownotes
+\shownotestrue
+\ifshownotes
+  \newtcolorbox{draftnote}{breakable, colback=yellow!7, colframe=yellow!45!black,
+    boxrule=0.4pt, arc=1pt, left=4pt, right=4pt, top=2pt, bottom=2pt, fontupper=\small,
+    width=\linewidth}
+\else
+  \excludecomment{draftnote}
+\fi
+\newcommand{\tbd}{\textcolor{red!70!black}{\textbf{TBD}}}
+% Placeholder for a figure that does not exist yet.
+\newcommand{\placeholderfig}[1]{\fbox{\parbox[c][2.2cm][c]{0.9\linewidth}{\centering\small\color{gray}#1}}}
+
+% Notation
+\newcommand{\ds}{\ensuremath{\Delta s}}
+\newcommand{\unitsm}{m$^{3}$\,m$^{-3}$}
+% Analysis figures are read from the git-ignored output folder (relative to this file).
+\newcommand{\devfigs}{../../output/reports/2015-2025/figures/paper}
+\newcommand{\rqonefigs}{../../output/reports/2015-2025_rq1/figures/paper}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% The class starts the abstract on a new page; for the 5-page limit, start it below the title instead
+% (same definition as agujournal2025.cls without the \newpage).
+\makeatletter
+\def\abstract{\vskip6pt\noindent{\bf Abstract}\vskip-\parskip
+\global\c@footnote=0\relax%
+\noindent\ignorespaces}
+% In manuscript mode the class sets \small (tables, captions) to 9pt on 14pt leading and \footnotesize
+% to 8pt on 12pt, looser than the 10pt-on-12pt body text. Use leading proportional to the body's.
+% Body text is 9pt on 11pt (the class uses 10pt on 12pt); tables and captions one step smaller.
+\let\aguorignormalsize\normalsize
+\let\aguorigsmall\small
+\let\aguorigfootnotesize\footnotesize
+\renewcommand\normalsize{\aguorignormalsize\@setfontsize\normalsize\@ixpt{11}}
+\renewcommand\small{\aguorigsmall\@setfontsize\small\@viiipt{10}}
+\renewcommand\footnotesize{\aguorigfootnotesize\@setfontsize\footnotesize{7.5}{9}}
+\normalsize
+\makeatother
+% Margins: 1in on each side (the class uses about 1.35in left and 2in right, counting the 24pt
+% ragged-right indent, which is removed here).
+\setlength{\hoffset}{0pt}
+\setlength{\oddsidemargin}{0pt}
+\setlength{\evensidemargin}{0pt}
+\setlength{\textwidth}{6.5in}
+\advance\RaggedRightRightskip -24pt
+\RaggedRight
+% The class turns hyphenation off; let TeX stretch spaces instead of overrunning the margin.
+\setlength{\emergencystretch}{3em}
+% Ragged-right lines otherwise stretch the space around relations (e.g. $R^2 \geq 0.7$); give it no
+% stretch. Set at \begin{document}, after the class's own setup.
+\AtBeginDocument{\thickmuskip=5mu\relax \medmuskip=4mu minus 2mu\relax}
+% Space between body paragraphs: 3pt (the class uses 8pt).
+\AtBeginDocument{\setlength{\parskip}{3pt}}
+% Floats: let figures and tables share pages with text (LaTeX's defaults send a large figure plus a
+% table to a page of floats only), top-align float-only pages, and tighten the space around floats.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{8pt plus 1fil}
+\makeatother
+
+\begin{document}
+
+\journalname{MLGEO Final Project, University of Washington}
+
+\title{Correcting gridded soil-moisture drydowns toward in situ probes in regions without probes}
+
+\authors{Megan Frisella\affil{1}, Benjamin Buchovecky\affil{1}}
+\affiliation{1}{University of Washington, Seattle, WA, USA}
+\authoraddr{Corresponding author: Megan Frisella}
+
+\maketitle
+
+\input{sections/00_abstract}
+% ===========================================================================
+\input{sections/01_introduction}
+% ===========================================================================
+\input{sections/02_data}
+% ===========================================================================
+\input{sections/03_methods}
+% ===========================================================================
+\input{sections/04_results}
+% ===========================================================================
+\input{sections/05_generalization}
+% ===========================================================================
+\input{sections/06_discussion}
+% ===========================================================================
+\input{sections/07_conclusions}
+% ===========================================================================
+\input{sections/appendix_a_explored}
+\input{sections/appendix_b_windows}
+\input{sections/appendix_c_compute}
+\input{sections/appendix_c_communication}
+% ===========================================================================
+\input{sections/09_author_contributions}
+\input{sections/10_ai_disclosure}
+\input{sections/11_reflections}
+\input{sections/12_open_research}
+% ===========================================================================
+% \begin{draftnote}
+% \textbf{References.} Entries in \path{docs/report/references.bib} were generated from doi.org on
+% 2026-12-10. Literature citations stay only if the paper was read in full
+% (\path{docs/literature/report_background/papers.md}); data-product citations are dataset references.
+% \tbd: the MODIS product DOIs; whether to keep the four entries listed in the draft but not yet cited in
+% the text (Reichle et al. 2017, Tsai et al. 2021, Xia et al. 2014, 2015), included below with
+% \verb|\nocite|.
+% \end{draftnote}
+
+\nocite{reichle2017,tsai2021,xia2014,xia2015}
+\bibliography{references}
+
+\end{document}

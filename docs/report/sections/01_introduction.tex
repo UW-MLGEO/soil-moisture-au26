@@ -1,0 +1,39 @@
+% 01_introduction.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Introduction}\label{sec:intro}
+
+% \begin{draftnote}
+% \textbf{Literature status.} Every citation in this section comes from a paper read in full (ledger:
+% \path{docs/literature/report_background/papers.md}; wording from \path{review.md}).
+% \end{draftnote}
+
+A soil-moisture drydown is the decline in soil water after rain; its rate and shape show how a landscape
+partitions water between the atmosphere and the subsurface. Drydown analyses have moved from a single
+exponential drydown timescale \cite{mccoll2017} to loss functions whose exponent $q$ sets how sharply
+drying slows as soil dries \cite{koster2017,akbar2018,morgan2025}. Gridded products cover the
+contiguous United States: SMAP Level-4 (L4) assimilates satellite brightness temperatures into a land
+model on a 9~km grid, and NLDAS-2 Noah runs a land model with observation-based forcing at
+0.125$^\circ$. Both are validated against sparse in situ probes mostly with whole-series statistics.
+Against probes, gridded products show less day-to-day variability and agree less at sub-monthly than at
+seasonal timescales \cite{dirmeyer2016,ford2019,beck2021}.
+
+Event-scale comparisons are fewer. After rain, SMAP retrievals dry faster than probes, with
+drydown timescales 40--60\% shorter \cite{shellito2016,dong2026}. L4 (version 6) surface soil moisture dries 1.4 times
+faster than probes at the start of a drydown, with the two converging after about five days
+\cite{sinha2024}. \citeA{sinha2024,sinha2026} corrected this statistically, quantile-mapping two
+exponential parameters per event, and found no relation to soil, aridity or vegetation. Land models err
+in both directions against probes \cite{raoult2021,farmani2025,he2026}. We found no event-scale
+comparison of NLDAS-2 Noah or the L4 root zone with probes. We also found no machine-learning model
+trained on a drydown target: soil-moisture models correct the state and are scored on whole series
+\cite{fang2017,o2021}, and evidence of their skill in held-out regions is limited \cite{ahmad2025}.
+
+We ask whether a product's drydown can be corrected toward the probe's in regions without probes. Each
+series is compared in its own normalized units, so the question concerns the shape of drying, not its
+level. RQ1 asks whether, over the same windows, the product dries differently from its probe. RQ2 asks
+whether a model given the product's trajectory and covariates can predict the probe's drydown in
+held-out regions better than the uncorrected product and a global rescale. RQ3 asks whether the
+covariates (rain, evaporative demand, vegetation, soil, aridity) add skill beyond the product's
+trajectory. We extend prior work in four ways: to NLDAS-2 Noah and the L4 0--1~m root zone; by
+predicting the whole normalized trajectory instead of two parameters; by testing covariates where
+Sinha et al.\ found no relation; and by comparing classic, physics-constrained and deep-learning models
+in 300~km spatial blocks and held-out regions.

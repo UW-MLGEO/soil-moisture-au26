@@ -1,0 +1,29 @@
+% appendix_a_explored.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\appendix
+\section{Methods explored and not reported}\label{app:explored}
+
+We tried the following during development and left them out of the comparison, to keep one simple
+correction, one classic, one physics-constrained and one deep-learning model alongside the two
+references (\S\ref{sec:models}).
+\begin{itemize}
+\item \textbf{Persistence} ($\ds = 0$). A floor that adds no contrast beyond the two references.
+\item \textbf{Global rescale with a term in $t$} ($a \cdot$ product $\ds(t) + b\,t$). A variant of the
+  global rescale; the comparison keeps the simpler form.
+\item \textbf{Exponential filter} (soil water index) of the L4 surface series, with a fitted gain and a
+  filter time chosen in training. A classic surface-to-root-zone baseline, but it applies only to the
+  L4 root zone.
+\item \textbf{Two-stage parametric drydown.} Equation~\ref{eq:law} is fitted to each training probe
+  window, and boosting regresses the fitted parameters on the inputs. It needs a valid probe fit as a
+  label, which about 40\% of windows lack; the end-to-end model fits the same law without labels.
+\item \textbf{Bidirectional LSTM.} It sees the window's last day, and so where the window ends, which
+  is not known when a correction is applied; the forward LSTM replaces it.
+\item \textbf{Boosting with daily rain inputs.} An investigation of the window's rain on each day, not
+  a separate model; the LSTM receives daily rain.
+\item \textbf{Per-station references} (a station's own climatology or fitted drydown curve). They need
+  the station's own probe record and so cannot transfer to regions without probes.
+\item \textbf{Other targets.} Predicting the probe's $q$ from covariates alone (the project's original
+  target, which ignores the product); correcting absolute $\theta$, which is dominated by station biases
+  that the covariates do not explain; and the ratio of product to probe drop, which is unstable when the
+  probe drop is small.
+\end{itemize}

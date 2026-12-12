@@ -1,0 +1,42 @@
+% appendix_c_communication.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Communication}\label{app:communication}
+
+\subsection{One result, two audiences}
+
+\textbf{For land-surface modellers and data-assimilation developers.} After rain, SMAP L4 and NLDAS-2
+Noah lose their normalized soil moisture faster than co-located buried probes: the drydown timescale is
+3--5 days shorter, and L4's shortfall grows from humid to drier climates while Noah's does not. The
+difference varies more within a station than between stations, so it is not a fixed site bias. Trained
+on probes elsewhere, boosting or an LSTM lowers the error of the probe's trajectory by 13--32\% in
+regions without training probes, and aridity, vegetation and reference ET carry part of that correction.
+
+\textbf{For drought monitors and agricultural water managers.} After a rain, the gridded maps show the
+topsoil drying out several days sooner than probes in the ground do. A correction learned from probes in
+other regions brings the map's drying curve closer to the probe's by roughly a seventh to a third,
+depending on the product. It does not help in deserts, helps least in humid regions' deeper soil and in
+winter, and describes the shape of drying, not how much water the soil holds.
+
+% \begin{draftnote}
+% Numbers: \S\ref{sec:rq1}, \S\ref{sec:test}, \S\ref{sec:rq3}, \S\ref{sec:failures}. ``A seventh to a
+% third'': pooled test skill 0.14--0.32 for boosting and the LSTM.
+% \end{draftnote}
+
+\subsection{Downstream impact}
+
+Applying the correction costs minutes for a decade of CONUS windows (\S\ref{sec:compute}), so the
+limit on use is where it can be trusted.
+\begin{itemize}
+\item \textbf{Users:} drought-monitoring groups and the crop, fire-risk and runoff models that take L4
+  or NLDAS soil moisture as input.
+\item \textbf{Decisions:} post-rain soil-moisture outlooks, and timing that depends on how fast the
+  surface dries (irrigation, field access, fire danger).
+\item \textbf{What could go wrong if trusted beyond its domain:}
+  \begin{itemize}
+  \item in winter and during snowmelt, where windows are few;
+  \item in irrigated cropland, where the inputs carry no irrigation signal;
+  \item in climates absent from training;
+  \item with other product versions;
+  \item if a user reads the corrected shape as absolute soil moisture.
+  \end{itemize}
+\end{itemize}

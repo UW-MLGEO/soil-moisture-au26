@@ -1,0 +1,86 @@
+% 03_methods.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Methods}\label{sec:methods}
+
+\subsection{Target and inputs}\label{sec:target}
+
+The target is the probe's normalized change $\ds(t) = s(t) - s(0)$ on each day $t \geq 1$ of a window.
+It is a change, not a level, so a model cannot score by learning a station's mean bias. Each window's
+inputs are the product's $s(0)$, its $\ds$ at days 4 and 7 and its early
+(days 0--3) and late (days 3--7) decline rates; CHIRPS rain over the 7 days before day 0 and over days
+0--7; gridMET reference ET over the 30 days before day 0 and over days 0--7; aridity; LAI, tree cover
+and land-cover class; and sand, silt and clay fractions. The gradient boosting and LSTM models also receive the
+product's full $s(t)$ and $\ds(t)$ series. No input identifies the station
+or uses its probe record: coordinates, station and network IDs, probe depth, the start date and the
+normalization constants are excluded.
+
+\subsection{Models}\label{sec:models}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Models and references. All predict $\ds(t)$ for the same windows and are scored the same
+way.}\label{tab:models}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}Y>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+Model & What it does & Role \\
+\midrule
+Uncorrected product & the product's $\ds(t)$ & reference \\
+Pooled climatology & mean probe $\ds$ by day & reference \\
+Global rescale & product $\ds(t)$ times a fitted constant & simple correction \\
+Gradient boosting & trees, one prediction per day & classic ML \\
+Parametric MLP & MLP predicts the parameters of Eq.~\ref{eq:law} & physics-constrained \\
+Forward LSTM & reads the window day by day & deep learning \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The parametric model uses the drying law
+\begin{equation}
+\frac{\mathrm{d}s}{\mathrm{d}t} = -k_s \left(\frac{s}{s^*}\right)^{q},\label{eq:law}
+\end{equation}
+with the wilting point at $s = 0$. The rate is $k_s$ at the critical value $s = s^*$ and scales as
+$(s/s^*)^q$, so above $s^*$ the law dries faster than $k_s$. For each window the MLP predicts $s(0)$,
+$k_s$, $q$ and $s^*$.
+
+The global rescale fits $a$ by least squares, and the LSTM's output is differenced from day 0,
+$\ds(t) = y(t) - y(0)$. Every model minimizes the cell-weighted squared error of $\ds(t)$. Boosting uses scikit-learn's
+\texttt{Hist\-Gradient\-Boosting\-Regressor} with early stopping on whole held-out spatial blocks. The MLP and
+the LSTM are built in PyTorch with Adam and weight decay. After hyperparameter tuning, each model's final setting is 
+trained on each cross-validation fold, with the training and held-out loss logged after every epoch (Figure~\ref{fig:learning}).
+
+% \begin{draftnote}
+% Final settings, widening rounds, the comparison with the per-fold CV choices, learning curves and
+% batch size: \path{docs/final_tuning.md} (\path{scripts/evaluate/final_tuning_report.py}); CV per-fold
+% settings: \path{docs/tuning_cv_tables.md}. Decided by the user 2026-12-11: one full-data tuning per
+% dataset with the plateau rule (0.5\%, at most 6 rounds); LSTM batch floor 64 (first 16, lowered the same
+% day; the root-zone LSTM was re-selected from its logged scores); the MLP has no batch floor (batch 4 on
+% L4 surface). Reviewed by the user; the test regions were scored with these settings
+% (2026-12-12), leaving the two root-zone LSTM settings scored outside the final grid (up to 0.29\%
+% better, docs/final_tuning.md \S7) and the NLDAS MLP's 80 epochs as chosen. 9 of the 15 final models
+% stopped on the gain rule with a parameter still at an edge (docs/final_tuning.md \S1). Seed noise was not measured, so gaps below about 0.5\% are not distinguishable from it.
+% \end{draftnote}
+
+\subsection{Scoring}\label{sec:metrics}
+
+The primary metric is skill against a reference (the uncorrected product or the pooled climatology),
+\begin{equation}
+\mathrm{SS} = 1 - \frac{\mathrm{RMSE}_\mathrm{model}}{\mathrm{RMSE}_\mathrm{ref}},
+\end{equation}
+where RMSE is that of the $\ds$ trajectory, averaged per window, then per cell, then across cells. The
+secondary metric is the error in the drydown timescale $\tau$ of the exponential drydown model of
+\citeA{shellito2016} and \citeA{mccoll2017},
+\begin{equation}
+\theta(t) = \theta_w + (\theta_0 - \theta_w)\, e^{-t/\tau},\label{eq:tau}
+\end{equation}
+with $\theta_w$ between the series' 1st percentile and the window minimum (\citeA{mccoll2017} use the
+record minimum as the lower bound). It is fitted to the probe and to each model's trajectory (started from the probe's
+day-0 value) on windows where the probe's fit is valid, using the $R^2 \geq 0.7$ cutoff of
+\citeA{mccoll2017} and \citeA{sinha2024}. For the comparison in \S\ref{sec:rq1} we also fit the
+nonlinear loss model of \citeA{araki2025},
+\begin{equation}
+-\frac{\mathrm{d}\theta}{\mathrm{d}t} = k \left(\frac{\theta - \theta_w}{\theta^* - \theta_w}\right)^{q},\label{eq:q}
+\end{equation}
+the form of Eq.~\ref{eq:law} in volumetric units, with $\theta_w$ fixed at the series' 1st percentile,
+$\theta^*$ between its 1st and 99th percentiles and $k$ (their $\mathrm{ET}_\mathrm{max}/\Delta z$) at most the
+largest daily reference ET divided by the layer thickness.
+

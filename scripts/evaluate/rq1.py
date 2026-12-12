@@ -8,13 +8,13 @@ Prerequisites: the window sets of scripts/prepare/build_windows.py under --windo
 product (nldas, l4):
   <product>                probe-guided   (drydown detection on the probe)
   <product>_productwin     product-guided (the same detection on the product)
-  <product>_rainwin10e2    rain v2 CHIRPS (day 0 after >= 10 mm of CHIRPS; ends before the next
+  <product>_rainwin10e2    CHIRPS rain     (day 0 after >= 10 mm of CHIRPS; ends before the next
                            >= 2 mm day or after 30 days)
 Each needs windows.parquet, window_days.parquet, window_forcing.parquet (daily PET for the fits) and
 pairs.csv. No model run is used, so the result does not depend on any training. No network access.
 
 Scope: development (CV) stations only (role train_cv in --split). Test-region and buffer stations are
-left out. Each series is in its own normalized units (1st-99th percentiles, docs/project_summary.md P4).
+left out. Each series is in its own normalized units (1st-99th percentiles).
 Δs(t) = s(t) - s(0).
 
 Statistics, per regime and dataset (NLDAS surface, L4 surface, L4 root zone):
@@ -44,12 +44,11 @@ Statistics, per regime and dataset (NLDAS surface, L4 surface, L4 root zone):
   tau and q by aridity class, season and region. Spread (T9): within- vs between-station spread of the probe,
   the product and product - probe (tau valid fits, d4_s; stations with >= 5 windows): the median over
   stations of each station's IQR, the IQR of the station medians, and the share of stations whose median is
-  < 0. T4 (mixed-model variance shares) and F4 are kept but not used in the report (user, 2026-12-10).
+  < 0. T4 (mixed-model variance shares) and F4 are kept but not used in the report.
 
 Selection: probe-guided windows start on the probe's decline and favour the probe's drop.
 Product-guided windows favour the product's drop. Rain-guided windows depend on neither series. The two
-detection-based regimes are the selection-biased brackets; rain v2 CHIRPS is the main RQ1 set (user,
-2026-12-10).
+detection-based regimes are the selection-biased brackets; the CHIRPS rain windows are the main RQ1 set.
 
 Outputs in --out-dir:
   tables/T1_drying_curves.csv   regime, dataset, window_set, series, t, mean, ci_lo, ci_hi, cells, windows
@@ -66,13 +65,13 @@ Outputs in --out-dir:
   tables/T5_difference_by_group.csv  product - probe per region and season (as T2)
   tables/T6_heterogeneity.csv   Kruskal-Wallis (regions) and Friedman (seasons) tests of the difference across groups
   tables_variability.md         T3-T6 as markdown (valid fits and the day-4 drop)
-  figures/F3_probe_distribution.png  probe tau and q by region and season (rain v2 CHIRPS)
-  figures/F4_variance_shares.png     variance shares of probe, product and product - probe (rain v2 CHIRPS)
-  figures/F5_difference_by_group.png product - probe tau and q by region and season (rain v2 CHIRPS)
+  figures/F3_probe_distribution.png  probe tau and q by region and season (CHIRPS rain)
+  figures/F4_variance_shares.png     variance shares of probe, product and product - probe (CHIRPS rain)
+  figures/F5_difference_by_group.png product - probe tau and q by region and season (CHIRPS rain)
   figures/F6_difference_by_group_regimes.png  the same on all three regimes
   tables/T8_levels_by_group.csv  probe and product tau and q by aridity class, season and region (T8)
   tables/T9_within_between.csv   within- vs between-station spread (T9)
-  figures/F7_aridity_season.png  1 x 2 (rain v2 CHIRPS): probe (open, dashed) and product (filled, solid) tau by
+  figures/F7_aridity_season.png  1 x 2 (CHIRPS rain): probe (open, dashed) and product (filled, solid) tau by
                                  aridity class (wet to dry) and q by season of day 0, with 95% cell intervals (T8)
   figures/paper/F*.png          the same figures without the title and footnote (for a paper, where the caption holds them);
                                 F4 there shows tau and q only, in a narrower layout
@@ -103,7 +102,7 @@ from sm_drydown.evaluate.metrics import boot_group_median, group_median
 from sm_drydown.utils import maps as M
 
 REGIMES = {"probe": ("Probe-guided", ""), "product": ("Product-guided", "_productwin"),
-           "rain": ("Rain v2 CHIRPS", "_rainwin10e2")}
+           "rain": ("CHIRPS rain", "_rainwin10e2")}
 DATASETS = {("nldas", "surface"): "NLDAS surface", ("l4", "surface"): "L4 surface", ("l4", "rootzone"): "L4 root zone"}
 METRICS = ["d4_s", "d4_s_8d", "drop_s", "rate_late_s", "tau_days_all", "tau_days_valid", "q_all", "q_valid"]
 METRIC_LABEL = {"d4_s": "Drop by day 4 (all windows reaching day 4)", "d4_s_8d": "Drop by day 4 (windows >= 8 days)",
@@ -314,7 +313,7 @@ def fig_curves(curves: pd.DataFrame, out: Path, paper: bool = False):
                  x=0.01, ha="left", color=M.INK, fontsize=11.5)
     note = ("Cell-equal means of Δs(t) = s(t) - s(0), each series in its own normalized units (1st-99th percentiles); "
             "bands are 95% cell-bootstrap intervals. Probe-guided windows favour the probe's drop and product-guided "
-            "windows the product's; rain v2 CHIRPS windows depend on neither series.")
+            "windows the product's; CHIRPS rain windows depend on neither series.")
     fig.text(0.01, 0.01, note, color=M.MUTED, fontsize=8, va="bottom", wrap=True)
     fig.tight_layout(rect=(0, 0.05, 1, 0.96), h_pad=1.6)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -418,7 +417,7 @@ def _titles(fig, out, paper, title, note, rect_paper=(0, 0, 1, 1), rect=(0, 0.07
 
 
 def fig_distribution(t3: pd.DataFrame, out: Path, paper: bool):
-    """Probe tau and q (valid fits) by region and season on the rain v2 CHIRPS windows."""
+    """Probe tau and q (valid fits) by region and season on the CHIRPS rain windows."""
     d = t3[(t3.regime == REGIMES["rain"][0]) & (t3.series == "probe") & (t3.cells >= MIN_GROUP_CELLS)]
     metrics = ["tau_days_valid", "q_valid"]
     fig, axes = plt.subplots(1, 2, figsize=(11, 5.6), facecolor=M.SURFACE, sharey=True)
@@ -449,14 +448,14 @@ def fig_distribution(t3: pd.DataFrame, out: Path, paper: bool):
     axes[0].set_yticklabels(["All" if g == "all" else g for g, _ in rows], fontsize=8, color=M.INK2)
     axes[0].tick_params(axis="y", length=0)
     axes[1].legend(frameon=False, fontsize=8, loc="lower right", labelcolor=M.INK2)
-    _titles(fig, out, paper, "RQ1: probe drydown parameters by region and season (rain v2 CHIRPS windows, CV stations)",
+    _titles(fig, out, paper, "RQ1: probe drydown parameters by region and season (CHIRPS rain windows, CV stations)",
             "Each window's probe tau and q from drydown-q fits (valid fits only); groups with >= 10 cells. Regions: NOAA NCEI "
             "climate regions, the four eastern ones merged as East. Season of the window start.")
 
 
 def fig_shares(t4: pd.DataFrame, out: Path, paper: bool):
     """Variance shares (region, season, station, within station) of probe, product and product - probe on the
-    rain v2 CHIRPS windows."""
+    CHIRPS rain windows."""
     d = t4[t4.regime == REGIMES["rain"][0]]
     # paper: tau and q only, narrower and with larger labels (the day-4 drop check is quoted in the text)
     metrics = ["tau_days_valid", "q_valid"] if paper else ["tau_days_valid", "q_valid", "d4_s"]
@@ -499,7 +498,7 @@ def fig_shares(t4: pd.DataFrame, out: Path, paper: bool):
     axes[0].tick_params(axis="y", length=0)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper right", ncol=2 if paper else 4, frameon=False,
                fontsize=fs, labelcolor=M.INK2, bbox_to_anchor=(0.99, 0.995 if paper else 0.955))
-    _titles(fig, out, paper, "RQ1: where the variability sits (rain v2 CHIRPS windows, CV stations)",
+    _titles(fig, out, paper, "RQ1: where the variability sits (CHIRPS rain windows, CV stations)",
             "Shares of variance from the mixed model x ~ region + season + (1 | station), window level, stations with >= 5 "
             "values. tau and q in log10; product - probe as log10(product / probe). Drop by day 4 needs no fit, as a "
             "check on fit noise. Region and season are coarse trends; station is a site's systematic offset beyond "
@@ -549,7 +548,7 @@ def fig_group_differences(t5: pd.DataFrame, t2: pd.DataFrame, out: Path, paper: 
     axes.flat[1].legend(frameon=False, fontsize=8, loc="lower right", labelcolor=M.INK2)
     for ax in axes[-1]:
         ax.set_xlabel("Product - probe (cell-equal median)", color=M.INK2, fontsize=8)
-    title = ("RQ1: product - probe by region and season (rain v2 CHIRPS windows, CV stations)" if single else
+    title = ("RQ1: product - probe by region and season (CHIRPS rain windows, CV stations)" if single else
              "RQ1: product - probe by region and season, on three window regimes (CV stations)")
     _titles(fig, out, paper, title,
             "Dot: median over cells of each cell's median product - probe difference (valid fits). Thick bar: 95% "
@@ -559,10 +558,9 @@ def fig_group_differences(t5: pd.DataFrame, t2: pd.DataFrame, out: Path, paper: 
 
 
 def fig_aridity_season(t8: pd.DataFrame, out: Path, paper: bool):
-    """1 x 2 on the rain v2 CHIRPS windows, probe (open marker, dashed) and product (filled, solid) on their own valid
+    """1 x 2 on the CHIRPS rain windows, probe (open marker, dashed) and product (filled, solid) on their own valid
     fits: (a) tau by aridity class, wet to dry; (b) q by season of day 0. Cell-equal medians with 95% cell-bootstrap
-    intervals (T8), colour by dataset. The product - probe differences per group are in T5 (not drawn; user
-    2026-12-10)."""
+    intervals (T8), colour by dataset. The product - probe differences per group are in T5 (not drawn)."""
     from matplotlib.lines import Line2D
     reg = REGIMES["rain"][0]
     dsets = list(DATASETS.values())

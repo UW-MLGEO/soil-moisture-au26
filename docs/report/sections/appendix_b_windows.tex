@@ -1,0 +1,112 @@
+% appendix_b_windows.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Choice of drydown windows}\label{app:regimes}
+
+% \begin{draftnote}
+% \textbf{Provisional.} Development cross-validation on the training regions with fixed hyperparameters;
+% the test regions were not used. Source: \path{output/reports/2015-2025_window_regimes/} (T8, T12, T13,
+% T15, F10). Refresh the numbers after tuning.
+% \end{draftnote}
+
+We compared four ways of choosing windows (Table~\ref{tab:regimes}): on the probe's decline, on the
+product's decline, after CHIRPS rain, and after the product's own rain. Windows chosen on the probe's
+decline cannot be found without a probe, windows chosen on either series favour that series, and rain
+windows depend on neither. Each regime's models were trained
+in cross-validation on its own windows and scored on the validation windows of every regime, each window
+predicted by the fold model that never saw its station. Values are given as NLDAS surface / L4 surface /
+L4 root zone, with cell-equal weights.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Window regimes.}\label{tab:regimes}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Regime & Windows chosen by \\
+\midrule
+Probe-guided & the drydown event rule run on the probe series \\
+Product-guided & the same rule run on the product series \\
+\textbf{CHIRPS rain (used)} & CHIRPS rain: start after $\geq 10$~mm, end before the next $\geq 2$~mm day \\
+Own rain & the same rule on the product's own precipitation (L4 total precipitation flux; NLDAS
+\texttt{Rainf}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{What the windows contain (CV regions). Each entry gives NLDAS surface / L4 surface / L4 root
+zone.}\label{tab:regimestats}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Regime & \makecell{Usable without\\ a probe} & CV windows & \makecell{Probe down\\ by day 4 (\%)} &
+\makecell{Probe rises within\\ the window (\%)} \\
+\midrule
+Probe-guided & no & 11.3k / 11.0k / 30.3k & 100 / 100 / 90 & 0 / 0 / 0 \\
+Product-guided & yes & 19.7k / 6.0k / 35.0k & 66 / 69 / 65 & 21 / 18 / 7 \\
+\textbf{CHIRPS rain} & yes & 26.6k / 22.6k / 11.2k & 59 / 58 / 49 & 45 / 44 / 34 \\
+Own rain & yes & 16.8k / 11.1k / 4.7k & 74 / 77 / 66 & 23 / 23 / 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Boosting skill against the uncorrected product on each regime's validation windows. The
+worst-case shortfall is the largest gap to the best regime across the three validation sets; the best
+value in each column and dataset is in bold.}\label{tab:regimeskill}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Dataset & Trained on & \makecell{Product-guided\\ windows} & \makecell{CHIRPS rain\\ windows} & \makecell{Own-rain\\ windows} & \makecell{Worst-case\\ shortfall} \\
+\midrule
+NLDAS surface & Probe-guided & $-0.117$ & $-0.962$ & $-0.385$ & 1.083 \\
+ & Product-guided & \textbf{0.458} & $-0.027$ & 0.078 & 0.148 \\
+ & \textbf{CHIRPS rain} & 0.404 & \textbf{0.121} & 0.126 & \textbf{0.054} \\
+ & Own rain & 0.409 & $-0.041$ & \textbf{0.152} & 0.161 \\
+\midrule
+L4 surface & Probe-guided & 0.345 & $-0.327$ & 0.118 & 0.703 \\
+ & Product-guided & \textbf{0.624} & 0.303 & 0.299 & 0.096 \\
+ & \textbf{CHIRPS rain} & 0.614 & \textbf{0.377} & 0.374 & \textbf{0.021} \\
+ & Own rain & 0.592 & 0.285 & \textbf{0.395} & 0.092 \\
+\midrule
+L4 root zone & Probe-guided & 0.037 & $-0.408$ & 0.090 & 0.568 \\
+ & Product-guided & \textbf{0.238} & 0.035 & \textbf{0.291} & 0.125 \\
+ & \textbf{CHIRPS rain} & 0.196 & \textbf{0.160} & 0.279 & \textbf{0.042} \\
+ & Own rain & 0.172 & 0.049 & 0.284 & 0.111 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Selection.} Windows chosen on either series favour that series: the probe is always down
+  by day 4 in probe-guided surface windows, while in product-guided windows it rises in 18--21\% at the
+  surface. Rain windows are chosen on neither series' decline, so they are noisier: the probe is down by
+  day 4 in 49--59\% of CHIRPS windows and 66--77\% of own-rain windows.
+\item \textbf{Only the drydown-timescale shortfall survives a change of windows.} On probe-guided windows every
+  product drops less than its probe by day 4 ($-0.113$, $-0.039$ and $-0.006$); on product-guided
+  windows every product drops more ($+0.117$, $+0.257$ and $+0.019$). The $q$ difference flips with
+  them: positive in all 30 region and season groups on probe-guided windows, negative in 25 of 30 on
+  product-guided windows. The product's drydown timescale is shorter on probe-guided, product-guided and CHIRPS
+  windows alike, by 1.7--4.7 days in valid fits (1.7--7.0 in all converged fits) and in 88 of the 90
+  groups.
+\item \textbf{The two rain sources pick mostly different events.} Only 14--21\% of CHIRPS windows have an
+  own-rain window starting within 2 days.
+\item \textbf{Robustness.} Each regime does best on its own windows, but boosting trained on CHIRPS
+  windows improves on the uncorrected product on every validation set and has the smallest worst-case
+  shortfall (Table~\ref{tab:regimeskill}). It costs 3--10\% RMSE against product-guided training on
+  product-guided windows.
+\item \textbf{Probe-guided training transfers worst.} Boosting trained on probe-guided windows is the
+  worst regime on every validation set and worst of all on CHIRPS windows ($-0.33$ to $-0.96$). It is
+  worse than the product in every group of the split below, most where the product shows no drydown
+  ($-0.80$ to $-1.78$): a model trained only on windows where the probe dries learns that the probe dries.
+\item \textbf{Where the product shows no drydown.} On CHIRPS windows where the product is flat or rising
+  at day 4 (15--18\% of surface windows, 32\% of root-zone windows), CHIRPS-trained boosting improves on
+  the product (skill 0.07--0.24). Own-rain boosting is worse than the product there in every case
+  ($-0.38$ to $-0.02$), and product-guided boosting in five of six. Where the product's own rain exceeds
+  10~mm over days 0--7 in a window CHIRPS calls dry, CHIRPS-trained boosting holds at 0.12--0.38, while
+  product-guided boosting falls to $-0.12$ (NLDAS) and $-0.07$ (root zone) and own-rain boosting to
+  $-0.14$ (NLDAS).
+\item \textbf{Caveats.} Each validation set is also one regime's training set, which favours that regime
+  on it; the worst-case shortfall is meant to balance this. No rain gauge tested which rain source better
+  matches the rain at the probe.
+\end{itemize}

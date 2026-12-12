@@ -1,0 +1,24 @@
+% 00_abstract.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\begin{abstract}
+Gridded soil-moisture products are typically validated on their absolute values and seasonal trends, rarely on how they dry after rain.
+We ask whether the drydowns of SMAP Level-4 and NLDAS-2 Noah can be corrected toward in situ probes in
+regions without probes. At 1,210 ISMN stations in the contiguous United States (2015--2025), we compare
+each product with its probe in normalized units over windows that follow CHIRPS rain days. Gradient boosting,
+a physics-constrained drydown model and an LSTM predict the probe's trajectory from the product's
+trajectory and covariates, scored in 300~km spatial cross-validation and three held-out regions. Every
+product dries faster than its probe: its drydown timescale is 3--5 days shorter. The timescale difference varies more within stations than between
+them, so a correction needs window-level inputs. In the held-out regions, boosting and the LSTM lower
+the error of the probe's trajectory against the uncorrected product by 13--14\% (NLDAS), 31--32\% (L4
+surface) and 20--22\% (L4 root zone), more than a global rescale or a pooled probe climatology, and
+cross-validation agrees. Covariates add 4--6\% of the skill.
+\end{abstract}
+
+% \begin{draftnote}
+% \textbf{Draft status (2026-12-11).} The framing, data, protocol, model lineup and RQ1 results are
+% settled. RQ2 is the test regions (\S\ref{sec:test}); CV is one supporting paragraph there, from the tuned CV runs (\path{docs/tuning_cv_tables.md}).
+% Final models: \path{docs/final_tuning.md}. Test regions, RQ3 and the failure case are filled from the one
+% test scoring of 2026-12-12 (\path{docs/test_results.md}). Still \tbd: CRediT, AI disclosure, reflections,
+% the archived release, MODIS citation; final refit times only if the user reruns them. Regime comparison: Appendix~\ref{app:regimes} (fixed-settings development runs).
+% Planning notes and the rubric map are in \path{docs/report/plan.md}.
+% \end{draftnote}

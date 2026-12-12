@@ -1,0 +1,27 @@
+% 05_generalization.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
+
+\section{Generalization}\label{sec:generalization}
+
+% \begin{draftnote}
+% Station counts are for the L4 surface pairing (features.parquet ai_clim x config/split_assignment.csv,
+% 2026-12-10); the other pairings are similar. Test-region skill: \path{docs/test_results.md}.
+% \end{draftnote}
+
+The held-out test regions measure transfer to probed stations in new places. Their stations lie a
+median 256~km from the nearest training station, against 103~km in cross-validation
+(\S\ref{sec:split}), and no modelling choice used them. Pooled over the three regions, boosting and
+the LSTM keep their skill: it is at or above the CV skill for NLDAS and the root zone, and lower for L4
+surface, where the product also leaves less to correct (\S\ref{sec:test}). Because the regions differ
+from the CV stations in climate as well as distance, this difference is not a clean cost of distance.
+
+The three regions differ in climate but stay inside the training range: every test station's P/PET
+lies within that of the CV stations (0.03--4.61). The Southeast is entirely humid and the North spans
+semi-arid to humid, while the Southwest has more arid stations (33) than all CV folds together (30), so
+it tests the thinnest part of the training data; NLDAS is corrected least there
+(\S\ref{sec:failures}).
+
+The result therefore applies to SMAP L4 v008 and NLDAS-2 Noah, each corrected on its own CHIRPS windows
+in every season of 2015--2025, and to buried probes at $\leq 10.5$~cm or 0--1~m profiles. It does not
+show transfer to climates outside the training range, to later years, to other product versions, or to
+sensors unlike buried probes such as cosmic-ray neutron sensors. The correction changes the shape of a
+drydown in normalized units, not soil moisture in \unitsm\ (\S\ref{sec:discussion}).
