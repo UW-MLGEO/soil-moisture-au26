@@ -1,4 +1,4 @@
-"""Gradient boosting on window features, stacked by day index (docs/project_summary.md, Methods: models).
+"""Gradient boosting on window features, stacked by day index.
 
 One training row per scored window day (t >= 1): the window's inputs (sm_drydown.prepare.features,
 groups chosen by the run config) plus the day's own product trajectory (t, s_product(t), Δs_product(t)),

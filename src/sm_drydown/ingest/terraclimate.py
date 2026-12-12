@@ -1,5 +1,5 @@
 """1991-2020 TerraClimate climatology at ISMN stations from Google Earth Engine: the climatological
-aridity index (docs/project_summary.md, Methods: covariates) and companions for describing station climate.
+aridity index and companions for describing station climate.
 
     pixi run python scripts/ingest/fetch_terraclimate.py [--prepared-dir output/drydown_q_prepared] \
         [--out output/reference/terraclimate_1991_2020_stations.csv] [--project P] [--batch 200] [--force]

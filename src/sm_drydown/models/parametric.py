@@ -1,4 +1,4 @@
-"""Physics-constrained parametric drydown, two-stage (docs/project_summary.md, Methods: models).
+"""Physics-constrained parametric drydown, two-stage.
 
 Stage 1 (labels, training windows only): drydown-q's q_stage2 fit to each probe window
 (sm_drydown.evaluate.drydowns.fit, default settings, theta_w fixed at the series' 1st percentile), turned

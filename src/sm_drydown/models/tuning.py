@@ -1,4 +1,4 @@
-"""Small grid search inside each training set (docs/project_summary.md P5: hyperparameters are chosen only
+"""Small grid search inside each training set (hyperparameters are chosen only
 inside the training data of each outer split, never on its test rows).
 
 GridSearch wraps any model factory. On fit(train) it scores every combination of the grid on inner

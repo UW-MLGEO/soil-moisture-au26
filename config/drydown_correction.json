@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "description": "Machine-readable parameters of the protocol in docs/project_summary.md. Change values here and in that section together.",
+  "description": "Machine-readable parameters of the drydown-correction protocol.",
   "window": {
     "method": "rain_event",
     "rule": "window.method selects the rule: rain_event (the protocol), probe_decline or product_decline (comparison sets); windows capped at max_days, kept if >= min_days; no fit-quality rules",
@@ -24,10 +24,10 @@
       "dz_rule": "sensor depth_bottom_m (>= dz_min_m); 1.0 m for the 0-1 m profile",
       "theta_fc_rule": "drydown-q Clapp & Hornberger (1978) at -33 kPa from the sensor texture class; else the series' 98th percentile",
       "fit_quality_rules": "none",
-      "status": "comparison window set (RQ1); the protocol's method until 2026-12-10"
+      "status": "comparison window set (RQ1)"
     },
     "product_decline": {
-      "status": "comparison window set (RQ1; directories *_productwin, *_productwin_rain20); under investigation 2026-12-09 to 2026-12-10",
+      "status": "comparison window set (RQ1; directories *_productwin, *_productwin_rain20)",
       "rule": "the probe_decline detection settings above applied to the product series (its own snow days blanked; the probe's gaps do not end a window); coverage, day-0 and normalization rules unchanged",
       "dz_m": {
         "l4": {
@@ -49,10 +49,10 @@
       "rule": "not drydown-based: daily rain alone sets the windows. Day 0 is the day after a day with rain >= start_mm, if day 0 is present and has rain < end_mm; the window ends the day before the next day with rain >= end_mm or the next missing rain day, or after max_days days (days 0 ... max_days - 1), whichever comes first, and is kept if >= window.min_days. end_mm <= start_mm, so a run of start days opens one window, after its last day. No start check, decline rule or detection on the probe or product; snow days are invalid days (not gaps); coverage, day-0 and normalization rules unchanged",
       "sources": {
         "chirps": "CHIRPS at the station (as every other rain use)",
-        "product": "the product's own precipitation, products.<name>.rain_column (L4 l4_precip_mm in its daily file; NLDAS nldas_rainf_mm from --rain-file). The model rain inputs of these windows come from the same rain (decided 2026-12-10, user; build_features.py --rain-source auto)"
+        "product": "the product's own precipitation, products.<name>.rain_column (L4 l4_precip_mm in its daily file; NLDAS nldas_rainf_mm from --rain-file). The model rain inputs of these windows come from the same rain (build_features.py --rain-source auto)"
       },
-      "history": "v1 (2026-12-10): start_mm = end_mm = 20 (then a single key min_mm), CHIRPS; out dirs <product>_rainwin, reproduced with --rain-start-mm 20 --rain-end-mm 20 --out-dir <points-dir>/windows/<product>_rainwin. v2 (2026-12-10, user): start 10, end 2 to keep rewetting out of windows; CHIRPS (_rainwin10e2) and each product's own rain (_rainwin10e2_ownrain)",
-      "status": "the protocol's method since 2026-12-10 (user), with source chirps: build_windows.py defaults to it (out dir <product>_rainwin10e2). --rain-source product gives the own-rain comparison set (_rainwin10e2_ownrain)",
+      "history": "start 10 mm and end 2 mm keep rewetting out of windows: CHIRPS (_rainwin10e2) and each product's own rain (_rainwin10e2_ownrain). An earlier set used start_mm = end_mm = 20 with CHIRPS (out dirs <product>_rainwin); reproduce it with --rain-start-mm 20 --rain-end-mm 20 --out-dir <points-dir>/windows/<product>_rainwin",
+      "status": "the protocol's method, with source chirps: build_windows.py defaults to it (out dir <product>_rainwin10e2). --rain-source product gives the own-rain comparison set (_rainwin10e2_ownrain)",
       "why_chirps": "a rain source other than the product's forcing can catch rain the forcing missed; CHIRPS is only partly independent of the products' rain (gauge-adjusted pentad/monthly totals can overlap the CPC gauge analyses behind NLDAS-2 forcing and the SMAP L4 precipitation correction)"
     },
     "antecedent_rain": {
@@ -60,9 +60,9 @@
       "days_before": 2,
       "source": "chirps",
       "rule": "when min_mm is set, a window is kept only if CHIRPS on at least one of the days_before days before day 0 (day -1 ... -days_before) is >= min_mm; a missing CHIRPS day does not count. Rain only, so no probe information selects windows. Applied to every window of the build (training and scored windows alike)",
-      "status": "off (null) in the protocol; under investigation since 2026-12-09 (user) with product_decline windows: build_windows.py --antecedent-rain-mm 20 (days -1 or -2), out-dir suffix _rain20"
+      "status": "off (null) in the protocol; used only with the product_decline comparison windows: build_windows.py --antecedent-rain-mm 20 (days -1 or -2), out-dir suffix _rain20"
     },
-    "method_status": "decided 2026-12-10 (user): the CHIRPS windows (rain_event, source chirps, 10/2 mm; directories *_rainwin10e2). Until then probe_decline. probe_decline, product_decline and own-rain rain_event windows are comparison sets for RQ1 and the window choice only (docs/project_summary.md P1)"
+    "method_status": "the CHIRPS windows (rain_event, source chirps, 10/2 mm; directories *_rainwin10e2). probe_decline, product_decline and own-rain rain_event windows are comparison sets for RQ1 and the window choice only"
   },
   "pairs": {
     "surface": {
@@ -73,7 +73,7 @@
         "COSMOS",
         "PBO_H2O"
       ],
-      "exclude_networks_status": "decided 2026-12-09: COSMOS (cosmic-ray neutron sensing) and PBO_H2O (GPS reflectometry) are not buried probes and are not surface targets; their stations give no surface series"
+      "exclude_networks_status": "COSMOS (cosmic-ray neutron sensing) and PBO_H2O (GPS reflectometry) are not buried probes and are not surface targets; their stations give no surface series"
     },
     "rootzone": {
       "layer_rule": "station profile: trapezoid depth-weighted 0-1 m mean of per-depth means (end values held to 0 and 1 m) on days every profile depth reports",
@@ -132,7 +132,7 @@
   },
   "split": {
     "assignment": "config/split_assignment.csv",
-    "design": "scripts/split/ (proposal and evidence: output/splits/proposal_2026-12-08/report.md); approved and frozen 2026-12-08",
+    "design": "scripts/split/ (proposal and evidence: output/splits/proposal_2026-12-08/report.md); frozen",
     "roles": {
       "train_cv": "development spatial-block CV (300 km blocks in EPSG:5070, 5 folds) and training for the final model",
       "test_region_southwest": "held-out test region AZ+NM, scored once at the end",
@@ -145,9 +145,9 @@
     "temporal": {
       "holdout_start": "2024-01-01",
       "norm_end": "2023-12-31",
-      "rule": "secondary check over time: train_cv stations only; train on windows ending before holdout_start, test on windows starting on or after it, at stations with windows in both periods; windows crossing holdout_start are dropped; normalization percentiles from days up to norm_end only; per-station oracles are reported here as upper references, never as competitors: site_climatology is the main oracle (scripts/evaluate/evaluate.py adds it to the skill references of temporal runs) and the only oracle (the fitted-curve oracles site_curve and site_curve_all were removed on 2026-12-10)",
+      "rule": "secondary check over time: train_cv stations only; train on windows ending before holdout_start, test on windows starting on or after it, at stations with windows in both periods; windows crossing holdout_start are dropped; normalization percentiles from days up to norm_end only; per-station oracles are reported here as upper references, never as competitors: site_climatology is the main oracle (scripts/evaluate/evaluate.py adds it to the skill references of temporal runs) and the only oracle (the fitted-curve oracles site_curve and site_curve_all were removed)",
       "main_oracle": "site_climatology",
-      "status": "dropped from the reported results 2026-12-10 (user); the code remains (train.py --mode temporal)"
+      "status": "not in the reported results; the code remains (train.py --mode temporal)"
     },
     "weighting": "each product cell counts equally in training losses and evaluation summaries; stations sharing a cell share its weight (sm_drydown.prepare.cells)",
     "final_model": "trained on all years at train_cv stations"
@@ -158,19 +158,19 @@
       "uncorrected",
       "climatology"
     ],
-    "rule": "skill = 1 - RMSE_model / RMSE_ref on the same windows, reported against both primary references: the uncorrected product and the pooled climatology (the harder reference; user 2026-12-08); models are also compared with each other (skill of one against another, e.g. boosting vs global_rescale; 2026-12-10); in the temporal check site_climatology (split.temporal.main_oracle) is the main oracle",
-    "secondary_metric": "tau error (user 2026-12-10): cell-equal median of tau_model - tau_probe in days, the RQ1 exponential fitted to the probe's s(0) + predicted delta s(t) with the probe's constants, on windows whose probe fit is valid (R2 >= 0.7); from all converged and from valid model fits (sm_drydown.evaluate.tau)",
+    "rule": "skill = 1 - RMSE_model / RMSE_ref on the same windows, reported against both primary references: the uncorrected product and the pooled climatology (the harder reference); models are also compared with each other (skill of one against another, e.g. boosting vs global_rescale); in the temporal check site_climatology (split.temporal.main_oracle) is the main oracle",
+    "secondary_metric": "tau error: cell-equal median of tau_model - tau_probe in days, the RQ1 exponential fitted to the probe's s(0) + predicted delta s(t) with the probe's constants, on windows whose probe fit is valid (R2 >= 0.7); from all converged and from valid model fits (sm_drydown.evaluate.tau)",
     "strata": [
       "aridity",
       "season"
     ],
-    "strata_rule": "UNEP aridity class of the climatological P/PET (TerraClimate 1991-2020, features ai_clim: Humid >= 0.65, Dry subhumid 0.5-0.65, Semi-arid 0.2-0.5, Arid < 0.2, left-closed; sm_drydown.evaluate.variability.aridity_class, shared with RQ1) and season of day 0; replaced the NOAA NCEI climate region (user 2026-12-10); a group's metrics only from >= 10 product cells (min_group_cells); CV only",
+    "strata_rule": "UNEP aridity class of the climatological P/PET (TerraClimate 1991-2020, features ai_clim: Humid >= 0.65, Dry subhumid 0.5-0.65, Semi-arid 0.2-0.5, Arid < 0.2, left-closed; sm_drydown.evaluate.variability.aridity_class, shared with RQ1) and season of day 0; a group's metrics only from >= 10 product cells (min_group_cells); CV only",
     "min_group_cells": 10,
-    "intervals": "95% bootstrap, resampling product cells and, separately, the 300 km CV blocks (split block_id), paired for model and reference; no Wilcoxon tests for RQ2 (user 2026-12-10)"
+    "intervals": "95% bootstrap, resampling product cells and, separately, the 300 km CV blocks (split block_id), paired for model and reference; no Wilcoxon tests for RQ2"
   },
   "rain": "CHIRPS v2.0 daily (drydown-q prepared station_day) is the rain for every product: it selects the windows (rain_event) and is the only rain model input and reporting stratum. Product rain is used only by the own-rain comparison windows, for their selection and their rain inputs",
   "models": {
-    "status": "lineup decided 2026-12-10 (user); tuned by scripts/models/tune_cv.py (docs/tuning_execution_plan.md); reported lineup narrowed 2026-12-10 (user, via the report session)",
+    "status": "tuned by scripts/models/tune_cv.py (docs/tuning_execution_plan.md); final models by scripts/models/tune_final.py; the reported models are a subset of those run",
     "baselines_run": [
       "persistence",
       "climatology",
@@ -201,7 +201,7 @@
       "boosting_dayrain": "investigation of daily rain inputs",
       "bidirectional LSTM, per-station oracles": "explored earlier; not reported"
     },
-    "loss": "cell-equal day-weighted squared error of the probe's Δs(t) for every model; no correlation or day-to-day-change term (2026-12-10)",
+    "loss": "cell-equal day-weighted squared error of the probe's Δs(t) for every model; no correlation or day-to-day-change term",
     "grid_edge_rule": "a parameter chosen at the same grid edge in >= 60% of folds (>= 80% for two-value grids) gets one value past that edge and the model is retuned; at most 2 rounds (scripts/models/tune_cv.py)"
   }
 }

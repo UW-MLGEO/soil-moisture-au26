@@ -1,4 +1,4 @@
-"""Exponential filter (soil water index, SWI) of a surface soil-moisture series (docs/project_summary.md, Methods: baselines).
+"""Exponential filter (soil water index, SWI) of a surface soil-moisture series.
 
 The classic surface-to-root-zone baseline (Wagner et al. 1999; recursive form of Albergel et al. 2008):
 for observations theta_n at days t_n,

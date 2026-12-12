@@ -1,4 +1,4 @@
-"""Interpretation of fitted drydown-correction models on held-out rows (docs/project_summary.md, research question RQ3).
+"""Interpretation of fitted drydown-correction models on held-out rows (research question RQ3).
 
 - Grouped permutation importance (boosting, parametric): for each input group of
   sm_drydown.prepare.features.GROUPS that the model uses, the group's window-level values are shuffled
@@ -7,7 +7,7 @@
   Larger = the model leans on that group for held-out skill. Correlated groups share credit, so a small
   value means "replaceable", not "irrelevant". Shuffled within each layer (permutation_importance_by_layer).
   IMPORTANCE_GROUPS (scripts/evaluate/interpret.py) adds climate_vegetation, the aridity and vegetation inputs
-  shuffled together (they are correlated), reported alongside the separate groups (user, 2026-12-11).
+  shuffled together (they are correlated), reported alongside the separate groups.
 - Coefficients (global_rescale, global_rescale_t): a (and b) per fold and layer.
 
 All errors are in normalized units on scored days (t >= 1), cell-equal as in sm_drydown.evaluate.trajectory.

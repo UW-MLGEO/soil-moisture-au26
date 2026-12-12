@@ -11,7 +11,7 @@
   combinations scored before are reused (cached), so a round fits only new combinations. With min_gain above any
   possible gain the model stops after its first widening round. A second run of the same command reruns nothing.
 - A round stopped part-way resumes from its score log: logged combinations are cached, the rest are fitted.
-- floors / valid: the LSTMs' batch size is not widened below 64 (user, 2026-12-11); an unfinished round planned
+- floors / valid: the LSTMs' batch size is not widened below 64; an unfinished round planned
   before the floor drops its values below it, and its gain is measured against the last finished round.
 - scripts/evaluate/learning_curves.py on the final run, for an L4 layer and for NLDAS (no layer).
 - Two drivers on one run dir (CPU and GPU jobs): the later merge holds both drivers' finished models.

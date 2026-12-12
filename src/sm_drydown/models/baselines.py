@@ -1,4 +1,4 @@
-"""Baselines for the probe's normalized change Δs_probe(t) (docs/project_summary.md, Methods: baselines).
+"""Baselines for the probe's normalized change Δs_probe(t).
 
 None uses the test probe's record. Each fits per layer on the training day table (sm_drydown.models.cv)
 with its day weights (cell-equal) and predicts every test row:
@@ -10,8 +10,8 @@ with its day weights (cell-equal) and predicts every test row:
 - GlobalRescale: Δs_probe = a·Δs_product (with_t: + b·t), weighted least squares, no intercept since
   Δs(0) = 0.
 
-ORACLES use the test station's own probe record and so are upper references, never competitors
-(docs/project_summary.md, Methods: baselines). They are fitted per probe series on that series' own training rows and exist only for
+ORACLES use the test station's own probe record and so are upper references, never competitors.
+They are fitted per probe series on that series' own training rows and exist only for
 the temporal check (training years -> held-out years at the same stations); a series without training
 rows gets NaN:
 
@@ -19,7 +19,7 @@ rows gets NaN:
 
 Registered (BASELINES, ORACLES): persistence, climatology, uncorrected, global_rescale, global_rescale_t
 and the site_climatology oracle. CDF (quantile) matching, global and per site, was removed from the
-codebase on 2026-12-10 (user).
+codebase.
 """
 
 import numpy as np

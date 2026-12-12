@@ -112,7 +112,7 @@ NLDAS_LAYERS_MM = {"SoilM_0_10cm": 100.0, "SoilM_40_100cm": 600.0}  # 10-40 cm i
 NLDAS_VARIABLES = (*NLDAS_LAYERS_MM, "SWE")  # the default request
 NLDAS_TOTALS = ("Rainf",)  # hourly accumulations, summed per day; requested only by name
 BATCH = 64
-SURFACE_MAX_M = 0.105  # probe centre depth paired with surface layers (docs/project_summary.md P2)
+SURFACE_MAX_M = 0.105  # probe centre depth paired with surface layers
 
 
 def select_stations(prepared: Path, start, stop, min_days: int, n_nldas: int, seed: int = 0,

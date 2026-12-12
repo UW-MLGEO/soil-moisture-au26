@@ -1,148 +1,153 @@
 # soil-moisture-au26
 
-## environment
+Learned corrections of how SMAP L4 and NLDAS-2 Noah soil moisture dry down after rain, trained on ISMN probes.
 
-Clone the repository and set up the [Pixi](https://pixi.sh) environment:
+## environment
 
 ```sh
 git clone --recurse-submodules https://github.com/UW-MLGEO/soil-moisture-au26.git
 cd soil-moisture-au26
-pixi install
-pixi shell
+pixi install          # also installs the package sm_drydown (src/) in editable mode
+pixi run test         # offline unit tests: synthetic fixtures, mocked providers, no credentials or downloads
+pixi run smoke        # imports the dependencies and every sm_drydown subpackage
 ```
 
-`pixi install` also installs this repository's package, `sm_drydown`, in editable mode
-([pyproject.toml](pyproject.toml)), so scripts and tests import it directly. The locked environment
-targets macOS ARM64 and Linux x86-64 (Hyak). Drydown detection and
-fitting use [drydown-q](https://github.com/bbuchovecky/drydown-q), a git submodule at
-`external/drydown-q` with its own pixi environment. Its branch `optional-dpet` lets
-`prepare` run without dPET (PET missing; fitting uses `pet_default_mm_day`), to be
-proposed upstream. This project gives drydown-q gridMET reference ET in place of dPET
-(`PET_SOURCE=gridmet` in [config/hyak.env](config/hyak.env); `none` reproduces the no-PET baseline).
+The locked environment targets macOS ARM64 and Linux x86-64 (Hyak). Two more environments:
 
-Run the offline suite and environment smoke test from the repository root:
+- `report` (Tectonic LaTeX): `pixi run -e report report` writes `output/report/report.pdf`; the first build downloads
+  TeX packages. See [docs/report/README.md](docs/report/README.md).
+- `cuda` (Linux x86-64 only): PyTorch 2.15.0 built for CUDA 13, for GPU training (`--device cuda`). It needs an
+  NVIDIA driver for CUDA 13 and a GPU of compute capability 7.5 or higher; its first install downloads about 17 GB.
 
-```sh
-pixi run test
-pixi run smoke
-```
-
-The suite uses synthetic fixtures and mocked providers, without credentials or downloads.
-It checks the ISMN acquisition (request identity, cache repair, archive extraction and
-immutable uploads), the CHIRPS downloader (skipping verified files, retrying rate limits,
-resuming transfers, rejecting incomplete files), the gridMET and MODIS writers, the SMAP L4 and
-NLDAS readers, the ISMN station-ID match, the drydown windows and the station-equal metrics.
-The smoke check imports the dependencies and every `sm_drydown` subpackage. drydown-q has its
-own checks: `cd external/drydown-q && pixi run smoke`.
+Drydown detection and fitting use [drydown-q](https://github.com/bbuchovecky/drydown-q), a submodule at
+`external/drydown-q` with its own pixi environment (`cd external/drydown-q && pixi run smoke`).
 
 ## repository layout
 
 | Path | Contents |
 | --- | --- |
-| `src/sm_drydown/ingest/` | downloads and point reads: ISMN exports, CHIRPS, gridMET PET, MODIS (Earth Engine), Census state boundaries, ISMN station headers, SMAP L4 and NLDAS-2 Noah |
-| `src/sm_drydown/prepare/` | numeric ISMN station IDs (`stations.py`) and the probe-guided drydown windows (`windows.py`) |
-| `src/sm_drydown/models/` | baselines and correction models (to be added) |
-| `src/sm_drydown/evaluate/` | station-equal metrics and the between/within-station split (`metrics.py`) |
-| `src/sm_drydown/utils/` | data paths (`paths.py`), files and Kopah storage, HTTP, map drawing |
-| `scripts/ingest/`, `scripts/prepare/` | command-line entry points, one per step; usage in each docstring |
-| `scripts/hpc/` | Hyak (Klone) setup, Slurm job steps, Kopah upload example |
-| `config/` | protocol parameters (`drydown_correction.json`), ISMN selection, spatial partitions, provenance, Hyak settings |
-| `docs/` | [project summary](docs/project_summary.md) (direction and protocol), [literature reviews](docs/literature/), [course deliverables of the earlier q phase](docs/course/) |
-| `tests/` | offline unit tests (`pixi run test`) and the smoke test |
+| `src/sm_drydown/` | the package: `ingest` (downloads and point reads), `prepare` (windows, inputs), `models`, `evaluate`, `utils` |
+| `scripts/` | command-line entry points, one per step; each docstring gives its usage, inputs and outputs |
+| `config/` | protocol parameters (`drydown_correction.json`), frozen station split (`split_assignment.csv`), window inputs (`features.json`), model configurations (`models/`), data provenance, Hyak settings (`hyak.env`) |
+| `docs/` | [report and slides](docs/report/), generated result tables, the tuning run record ([tuning_execution_plan.md](docs/tuning_execution_plan.md)), [literature](docs/literature/), [course deliverables](docs/course/) |
+| `tests/` | unit tests and the smoke test |
 | `output/` | git-ignored data and results (`SM_DRYDOWN_DATA` overrides the location) |
 
-## uploading data to kopah
+## data
 
-Clone [skypilot-hyak](https://github.com/gaia-hazlab/skypilot-hyak) separately and follow its setup.
+| Input and citation | Version / retrieval | License or rights | Access |
+| --- | --- | --- | --- |
+| ISMN soil moisture and in situ precipitation; [Dorigo et al. (2021)](https://doi.org/10.5194/hess-25-5749-2021), [network references](config/ismn_network_provenance.json) | CONUS, 14 networks, 2002-07-04 to 2025-12-31; exported 2026-11-04 with [scripts/ingest/pull_ismn.py](scripts/ingest/pull_ismn.py) | [ISMN terms](https://ismn.earth/terms-and-conditions): scientific use; no onward transfer of original data; cite contributing networks | Free ISMN account |
+| SMAP L4 surface and root-zone soil moisture; [SPL4SMGP v008](https://doi.org/10.5067/T5RUATAQREF8) | 3-hourly, 9 km; 2015-03-31 to 2025-12-31, retrieved 2026-12-09 | See the provider's terms | Earthdata Login |
+| SMAP L4 land-model constants; [SPL4SMLM v008](https://doi.org/10.5067/PXQIBL2ALDZD) | static, retrieved 2026-12-08 | See the provider's terms | Earthdata Login |
+| NLDAS-2 Noah 0–10 cm soil moisture and SWE; [NLDAS_NOAH0125_H v2.0](https://doi.org/10.5067/T4OW83T8EXDO) | hourly, 0.125°; 2015-01-01 to 2025-12-31 via Giovanni, last verified 2026-12-08 | See the provider's terms | Earthdata Login |
+| CHIRPS daily precipitation; [Funk et al. (2015)](https://doi.org/10.1038/sdata.2015.66) | v2.0 global daily 0.05°, 2002–2025, retrieved 2026-11-13 | [Provider public-domain waiver](https://www.chc.ucsb.edu/data/chirps) | Public HTTPS |
+| Reference ET (drydown-q's PET); [gridMET](https://www.climatologylab.org/gridmet.html), [Abatzoglou (2013)](https://doi.org/10.1002/joc.3413) | `eto`, daily, 1/24°, Earth Engine `IDAHO_EPSCOR/GRIDMET` | See the provider's terms | Earth Engine project |
+| MODIS LAI, land cover and tree cover; [MOD15A2H](https://doi.org/10.5067/MODIS/MOD15A2H.061), [MCD12Q1](https://doi.org/10.5067/MODIS/MCD12Q1.061), [MOD44B](https://doi.org/10.5067/MODIS/MOD44B.061) | v6.1 via Earth Engine; LAI retrieved 2026-11-13 | [NASA mission-data CC0 default](https://science.data.nasa.gov/about/license) | Earth Engine project |
+| GLDAS soil fractions; [Rodell et al. (2004)](https://doi.org/10.1175/BAMS-85-3-381), [Reynolds et al. (2000)](https://doi.org/10.1029/2000WR900130) | `GLDASp4_soilfraction_025d.nc4`, 0.25°, SHA-256 pinned in the script, retrieved 2026-12-09 | NASA scientific-data distribution policy | Public HTTPS |
+| TerraClimate 1991–2020 climatology; [Abatzoglou et al. (2018)](https://doi.org/10.1038/sdata.2017.191) | monthly, ~4 km, Earth Engine `IDAHO_EPSCOR/TERRACLIMATE`, retrieved 2026-12-08 | See the provider's terms | Earth Engine project |
+| Published drydowns; [Morgan et al. (2025)](https://doi.org/10.1038/s41559-025-02810-8) | [pinned commit `ece5bbc5d741`](https://github.com/ecohydro/ismn-drydowns/tree/ece5bbc5d741526e7440aef21a903d94d7ffc2e8), used by drydown-q's reproduction checks | Repository GPLv3 coverage inferred; provider restrictions remain | Public GitHub |
 
-Kopah Project storage is under `s3://gaia/ml4geo_sm_drydown/` and `s3://gaia/scratch/ml4geo_sm_drydown/`. Follow the [Kopah setup instructions](https://github.com/gaia-hazlab/skypilot-hyak/blob/main/docs/kopah.md) to configure access to these locations.
+Retrieval records are in [config/source_provenance.json](config/source_provenance.json) and next to each download.
+No synthetic observations or augmentation are added.
 
-[scripts/hpc/upload_to_kopah.sh](scripts/hpc/upload_to_kopah.sh) is a minimal example for fetching HTTPS files into Kopah through Hyak. 
-If you need to configure provider-specific authentication, use provider API calls or want a more robust pipeline (e.g. checksum validation, resuming partial downloads), you will probably want to write your own Python script instead.
+## reproducing the results
 
-```sh
-cd /path/to/skypilot-hyak
-ssh klone-login
-pixi run ssh klone-login \
-  'bash -s -- "https://provider.example/file.nc" "s3://gaia/scratch/ml4geo_sm_drydown/dataset/version/file.nc" "/tmp/provider-cache/file.nc"' \
-  < /path/to/soil-moisture-au26/scripts/hpc/upload_to_kopah.sh
-```
-
-## drydown pipeline on Hyak
-
-Goal: drydown-q's prepared probe tables (`sensors`, `station_day`: daily probe soil moisture with
-ISMN flag masking, CHIRPS rain, gridMET PET, MODIS covariates, soil texture), the probe input of the
-drydown windows below. drydown-q is a reimplementation of Morgan et al. 2025. The pipeline runs on
-Hyak (Klone), next to the raw data. Raw inputs are mirrored to Kopah scratch (`s3://gaia/scratch/ml4geo_sm_drydown/`), and
-results will be published under `s3://gaia/ml4geo_sm_drydown/`.
-
-On a Klone login node, from a clone of this repository, run `bash scripts/hpc/setup_hyak.sh` once. It
-installs pixi (without editing `~/.bashrc`) and both environments, then runs both test suites. Then
-submit the steps of [scripts/hpc/hyak_job.sh](scripts/hpc/hyak_job.sh) in order with
-`sbatch -p ckpt-all -A ckpt-ml4ml -J <step> <resources> scripts/hpc/hyak_job.sh <step>`. The resources
-for each step are listed in the script's header. Settings (paths, Kopah prefixes, Earth Engine
-project) are in [config/hyak.env](config/hyak.env). `ckpt-all` jobs can be preempted and are capped
-at about 5 h; every step skips work that is already done and verified, so re-submitting resumes it.
-
-| Step | Does |
-| --- | --- |
-| `stage-ismn` | copies the raw ISMN ZIPs from Kopah, checks their SHA-256 against acquisition provenance, and unpacks them into one archive folder |
-| `fetch-chirps` | restores the CHIRPS mirror from Kopah, downloads missing years with [scripts/ingest/fetch_chirps.py](scripts/ingest/fetch_chirps.py) (resumed transfers, HTTP 429 retries, `SHA256SUMS` and `provenance.tsv`), and mirrors back |
-| `prepare` | drydown-q `prepare`. Without CHIRPS and MODIS it stops after its ISMN step, which writes the station table `fetch-modis` needs; once both are in place it writes the `sensors` and `station_day` tables |
-| `fetch-modis` | MODIS at each station's native pixel from Earth Engine with [scripts/ingest/fetch_modis_ee.py](scripts/ingest/fetch_modis_ee.py) (~1 min; needs `~/.config/earthengine/credentials`), in drydown-q's `appeears_dir` format, mirrored to Kopah |
-| `fetch-pet` | daily gridMET reference ET at each station's cell from Earth Engine with [scripts/ingest/fetch_gridmet_pet.py](scripts/ingest/fetch_gridmet_pet.py), written as drydown-q's dPET files (`<year>_daily_pet.nc`, variable `pet`), mirrored to Kopah |
-| `analyze` | drydown-q `analyze --run morgan2025`: events, fits, covariates (including AI₆₀), filters, bins and surfaces; then `publish-analyze` |
-| `publish-analyze` | publishes drydown-q's `prepared/` tables (`sensors`, `station_day`; not `prepared/work`), `runs/<run>/` and the run's cache entries (every event, unfiltered, with its fits and `pass_<rule>` flags) to `s3://gaia/ml4geo_sm_drydown/drydown-q/<run>-pet_<source>/<run manifest hash>/` |
-| Input and citation | Version / retrieval | License or rights | Access | Status |
-| --- | --- | --- | --- | --- |
-| ISMN soil moisture and in situ precipitation; [Dorigo et al. (2021)](https://doi.org/10.5194/hess-25-5749-2021), [network references](config/ismn_network_provenance.json) | CONUS, 14 networks, 2002-07-04 to 2025-12-31; exported 2026-11-04 with [scripts/ingest/pull_ismn.py](scripts/ingest/pull_ismn.py) | [ISMN terms](https://ismn.earth/terms-and-conditions): registered-user/organisation scientific use; no onward transfer of original data; cite contributing networks | Free ISMN account | 6,122 sensors at 1,388 stations |
-| CHIRPS daily precipitation; [Funk et al. (2015)](https://doi.org/10.1038/sdata.2015.66) | v2.0 global daily 0.05°, 2002–2025, retrieved 2026-11-13 | [Provider public-domain waiver](https://www.chc.ucsb.edu/data/chirps) | Public HTTPS | complete (28.4 GB) |
-| MODIS LAI; [Myneni et al. (2021)](https://doi.org/10.5067/MODIS/MOD15A2H.061) | MOD15A2H v6.1, 8-day, via Earth Engine, retrieved 2026-11-13 | [NASA mission-data CC0 default](https://science.data.nasa.gov/about/license) | Earth Engine project | complete |
-| MODIS land cover; [Friedl and Sulla-Menashe (2022)](https://doi.org/10.5067/MODIS/MCD12Q1.061) | MCD12Q1 v6.1 IGBP, annual, via Earth Engine | NASA mission-data CC0 default | Earth Engine project | complete (2025 not yet published) |
-| MODIS tree cover; [DiMiceli et al. (2022)](https://doi.org/10.5067/MODIS/MOD44B.061) | MOD44B v6.1, annual, via Earth Engine | NASA mission-data CC0 default | Earth Engine project | complete |
-| Published drydowns and fitted labels; [Morgan et al. (2025)](https://doi.org/10.1038/s41559-025-02810-8) | [Pinned commit `ece5bbc5d741`](https://github.com/ecohydro/ismn-drydowns/tree/ece5bbc5d741526e7440aef21a903d94d7ffc2e8), cloned by the `prepare` step for drydown-q's reproduction checks | Repository GPLv3 coverage of the CSV is inferred; original-provider restrictions remain applicable | Public GitHub | |
-| Reference evapotranspiration (drydown-q's PET); [gridMET](https://www.climatologylab.org/gridmet.html), [Abatzoglou (2013)](https://doi.org/10.1002/joc.3413) | `eto` (ASCE Penman–Monteith grass reference), daily, 1/24° CONUS, via [Earth Engine `IDAHO_EPSCOR/GRIDMET`](https://developers.google.com/earth-engine/datasets/catalog/IDAHO_EPSCOR_GRIDMET) | See the provider's terms | Earth Engine project | replaces dPET (Singer et al. 2021), which drydown-q was built for: same equation family, different forcing |
-
-This project adds no synthetic observations or augmentation.
-
-## product extracts and drydown windows
-
-Daily SMAP L4 (SPL4SMGP v008) and NLDAS-2 Noah values at the ISMN stations come from
-[scripts/ingest/extract_gridded_points.py](scripts/ingest/extract_gridded_points.py), in this repository's
-environment (`src/sm_drydown/ingest/`; needs an Earthdata Login). The probe-guided drydown windows
-(probe vs L4, each series in its own normalized units; the protocol is in
-[the protocol in docs/project_summary.md](docs/project_summary.md#protocol), its parameters in
-[config/drydown_correction.json](config/drydown_correction.json)) come from
-[scripts/prepare/build_windows.py](scripts/prepare/build_windows.py). Each script's docstring lists its
-inputs and outputs.
+Run from the repository root. The reported models use the CHIRPS windows: day 0 follows a day with ≥ 10 mm of
+CHIRPS rain, and a window ends before the next ≥ 2 mm day (5–30 days). Three datasets are trained and scored
+separately: NLDAS surface, L4 surface and L4 root zone. Parameters are in
+[config/drydown_correction.json](config/drydown_correction.json).
 
 ```sh
-# drydown-q prepared probe tables (run 0e8d3040787f) from Kopah
+# 1. probe tables: drydown-q prepare on Klone (bash scripts/hpc/setup_hyak.sh once, then the steps of
+#    scripts/hpc/hyak_job.sh in order, as its header lists), or the published tables from Kopah:
 aws --profile kopah --endpoint-url https://s3.kopah.uw.edu s3 sync \
   s3://gaia/ml4geo_sm_drydown/drydown-q/morgan2025-pet_gridmet/0e8d3040787f/prepared/ output/drydown_q_prepared/
-# product extracts
-pixi run python scripts/ingest/extract_gridded_points.py select --start 2015-04-01 --stop 2017-10-31 --months 4-10 \
-  --out-dir output/gridded_points/2015-2017_apr-oct --stations-from output/gridded_points/2015-04-01_2025-12-31
-pixi run python scripts/ingest/extract_gridded_points.py fetch --out-dir output/gridded_points/2015-2017_apr-oct \
-  --cache-dir output/gridded_points/cache
-pixi run python scripts/ingest/extract_gridded_points.py land-constants --out-dir output/gridded_points/2015-2017_apr-oct
-# windows
-pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2017_apr-oct
+
+# 2. product values at the stations (Earthdata Login). NLDAS is fetched in two parts and merged
+X=scripts/ingest/extract_gridded_points.py; P=output/gridded_points
+pixi run python $X select --start 2015-04-01 --stop 2025-12-31 --out-dir $P/2015-04-01_2025-12-31 \
+  --nldas-networks COSMOS --nldas-all-surface
+pixi run python $X fetch --out-dir $P/2015-04-01_2025-12-31 --skip-l4 --nldas-workers 8
+pixi run python $X select --start 2015-01-01 --stop 2015-03-31 --out-dir $P/2015-01-01_2015-03-31 \
+  --stations-from $P/2015-04-01_2025-12-31
+pixi run python $X fetch --out-dir $P/2015-01-01_2015-03-31 --skip-l4 --nldas-variables SoilM_0_10cm SWE
+pixi run python $X select --start 2015-03-31 --stop 2025-12-31 --out-dir $P/2015-2025 \
+  --stations-from $P/2015-04-01_2025-12-31
+pixi run python $X fetch --out-dir $P/2015-2025 --cache-dir $P/cache --skip-nldas --l4-workers 16
+pixi run python scripts/ingest/merge_points.py --product nldas --out-dir $P/2015-2025 \
+  --parts $P/2015-01-01_2015-03-31 $P/2015-04-01_2025-12-31
+pixi run python $X land-constants --out-dir $P/2015-2025
+
+# 3. station covariates (TerraClimate needs `earthengine authenticate` and your own Cloud project)
+pixi run python scripts/ingest/fetch_gldas_texture.py
+pixi run python scripts/ingest/fetch_terraclimate.py --project <your Earth Engine Cloud project>
+
+# 4. CHIRPS windows and window inputs
+P=output/gridded_points/2015-2025
+pixi run python scripts/prepare/build_windows.py --points-dir $P --product nldas --start 2015-01-01 --window-method rain_event
+pixi run python scripts/prepare/build_windows.py --points-dir $P --product l4 --window-method rain_event
+pixi run python scripts/prepare/build_features.py --points-dir $P --product nldas --windows-dir $P/windows/nldas_rainwin10e2
+pixi run python scripts/prepare/build_features.py --points-dir $P --product l4 --windows-dir $P/windows/l4_rainwin10e2
+
+# 5. tuned 5-fold spatial cross-validation, per dataset (nldas_surface, l4_surface, l4_rootzone); on Klone use
+#    scripts/hpc/sync_to_klone.sh, sky_tune.yaml and fetch_from_klone.sh (docs/tuning_execution_plan.md)
+pixi run python scripts/models/tune_cv.py --dataset l4_rootzone --cores 8
+for R in output/models/2015-2025_nldas_rainwin10e2_cv \
+         output/models/2015-2025_l4_rainwin10e2_cv_layer-surface output/models/2015-2025_l4_rainwin10e2_cv_layer-rootzone; do
+  pixi run python scripts/evaluate/evaluate.py --run-dir $R --jobs 8
+  pixi run python scripts/evaluate/interpret.py --run-dir $R
+done
+pixi run python scripts/evaluate/cv_summary.py > docs/tuning_cv_tables.md
+pixi run python scripts/evaluate/cv_diagnostics.py > docs/tuning_cv_diagnostics.md
+pixi run python scripts/evaluate/grid_tables.py > docs/tuning_grids.md
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 pixi run python scripts/evaluate/time_models.py
+
+# 6. final models on all training stations, per dataset (LSTMs on GPUs: scripts/hpc/sky_final_gpu.yaml)
+pixi run python scripts/models/final_grids.py > config/final_grids.json
+pixi run python scripts/models/tune_final.py --dataset l4_rootzone --cores 16
+pixi run -e cuda python scripts/models/tune_final.py --dataset l4_rootzone --cores 8 --device cuda \
+  --models sequence_lstm sequence_lstm_no_covariates
+pixi run python scripts/evaluate/learning_curves.py --dataset l4_rootzone --models parametric_end_to_end
+pixi run python scripts/evaluate/final_tuning_report.py > docs/final_tuning.md
+
+# 7. held-out test regions, scored once with the final models (no refit); repeat for the L4 run dirs with
+#    --layers surface / rootzone
+pixi run python scripts/models/train.py --windows-dir $P/windows/nldas_rainwin10e2 \
+  --mode final_test --confirm-final-test --fitted-from output/models/2015-2025_nldas_rainwin10e2_final_fit \
+  --models uncorrected climatology global_rescale boosting boosting_no_covariates parametric_end_to_end \
+  sequence_lstm sequence_lstm_no_covariates
+pixi run python scripts/evaluate/evaluate.py --run-dir output/models/2015-2025_nldas_rainwin10e2_final_test --jobs 8
+pixi run python scripts/evaluate/interpret.py --run-dir output/models/2015-2025_nldas_rainwin10e2_final_test
+pixi run python scripts/evaluate/test_summary.py > docs/test_results.md
+
+# 8. RQ1 (probe vs product drying), from the CHIRPS windows plus probe- and product-guided windows (folders
+#    windows/<product> and windows/<product>_productwin, each with its inputs and daily forcing)
+for M in probe_decline:"" product_decline:_productwin; do
+  pixi run python scripts/prepare/build_windows.py --points-dir $P --product nldas --start 2015-01-01 --window-method ${M%%:*}
+  pixi run python scripts/prepare/build_windows.py --points-dir $P --product l4 --window-method ${M%%:*}
+  for D in nldas l4; do
+    pixi run python scripts/prepare/build_features.py --points-dir $P --product $D --windows-dir $P/windows/$D${M#*:}
+  done
+done
+pixi run python scripts/evaluate/rq1.py --out-dir output/reports/2015-2025_rq1 --jobs 8
+
+# 9. report figures
+F=output/reports/2015-2025/figures
+pixi run python scripts/evaluate/station_map.py --out $F/paper/F1_stations.png
+pixi run python scripts/evaluate/model_diagrams.py --out-dir $F
+pixi run python scripts/evaluate/learning_curve_figure.py --out $F/paper/learning_curves.png
+pixi run python scripts/evaluate/test_skill_figure.py --out $F/paper/test_skill_groups.png
+pixi run python scripts/benchmark/lstm/compute_table.py > docs/compute_table.md   # timings from scripts/benchmark/lstm/ on Klone
 ```
 
-Other ingest helpers: [scripts/ingest/fetch_us_states.py](scripts/ingest/fetch_us_states.py) (Census state
-outlines for maps, checked against [config/us_states_boundary.json](config/us_states_boundary.json)) and
-[scripts/ingest/fetch_ismn_elevation.py](scripts/ingest/fetch_ismn_elevation.py) (station elevations from the
-ISMN file headers).
+## license
 
-## AI readiness (earlier q phase)
-
-The AI-readiness assessment of the earlier q-prediction corpus is kept with the other course
-deliverables in [docs/course/](docs/course/README.md).
+This repository is licenced under the [MIT License](LICENSE) to make this code easy to reuse, modify and share.
 
 ## AI use disclosure
 
-We used Codex (GPT 6.1) to draft and revise data-acquisition, homogenization and inspection code, tests, documentation and rubric assessments. Claude (Opus 5.5) helped review acquisition and homogenization code to identify bugs. We provided datasets and processing policies, reviewed outputs and specified corrections for identified bugs. In December 2026, Claude (Opus 5.5) drafted the project outline, the self-contained SMAP L4/NLDAS readers, the drydown-window code, and the repository reorganization (package layout, removal of exploratory and q-phase code, documentation updates) for our review.
+We used Codex (GPT 6.1) to draft and revise data-acquisition, homogenization and inspection code, tests, documentation and rubric assessments. Claude (Opus 5.5) helped review acquisition and homogenization code to identify bugs. We provided datasets and processing policies, reviewed outputs and specified corrections for identified bugs. Claude (Opus 5.5) drafted the project outline, the self-contained SMAP L4/NLDAS readers, the drydown-window code, and the repository reorganization for our review.
 
 ## earth science topics
 
@@ -155,10 +160,6 @@ Ben
 - The role of plants and land-atmosphere feedbacks in terrestrial hydroclimate.
 - Characterizing uncertainty in Earth system models.
 - Global carbon cycle dynamics.
-
-## license
-
-This repository is licenced under the [MIT License](LICENSE) to make this code easy to reuse, modify and share.
 
 ## literature review
 

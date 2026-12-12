@@ -1,4 +1,4 @@
-"""Learning curves of the final neural models (decision D, 2026-12-11; docs/project_summary.md "Learning curves"):
+"""Learning curves of the final neural models :
 the final setting of each model (chosen by scripts/models/tune_final.py on all train_cv stations) trained on each
 of the 5 CV folds' training sets (the CV buffer excluded, as in train.py --mode cv), logging after every epoch the
 loss on all training windows and on the held-out fold's windows: the training loss, day-weighted squared Δs error

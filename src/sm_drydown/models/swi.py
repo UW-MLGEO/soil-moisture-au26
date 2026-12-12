@@ -1,4 +1,4 @@
-"""Exponential-filter (SWI) baseline for the L4 root zone (docs/project_summary.md, Methods: baselines).
+"""Exponential-filter (SWI) baseline for the L4 root zone.
 
 The classic surface-to-root-zone estimate: the root-zone probe's change is predicted from the change in
 the soil water index of the L4 *surface* series, Δs_hat(t) = a · [SWI_T(t) - SWI_T(0)], in normalized

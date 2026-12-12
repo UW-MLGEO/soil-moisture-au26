@@ -1,32 +1,32 @@
-"""Probe-guided drydown windows with probe and product (SMAP L4 or NLDAS-2 Noah) series in their own normalized units.
+"""Drydown windows with probe and product (SMAP L4 or NLDAS-2 Noah) series in their own normalized units.
 
-Implements the protocol in docs/project_summary.md with the parameters in config/drydown_correction.json:
+Implements the protocol with the parameters in config/drydown_correction.json:
 
 1. Windows (window.method = probe_decline) are drydown-q's event detection on each probe series
    (Morgan 2025 settings: a start needs 4 consecutive days whose next-day decline exceeds
    0.5 mm/d / (1000 dz) with CHIRPS <= 2 mm; the event ends when the decline falls below that rate or
    at a data gap), with **no fit-quality rules**. dz is the sensor's bottom depth (>= 0.05 m; 1 m for the
    0-1 m profile); theta_fc is drydown-q's Clapp & Hornberger value for the sensor's texture class, else
-   the series' 98th percentile. Windows are capped at max_days and kept if >= min_days. This is the
-   protocol's window method (docs/project_summary.md P1).
-   window.method = product_decline (under investigation since 2026-12-09; build_windows.py
+   the series' 98th percentile. Windows are capped at max_days and kept if >= min_days. A comparison set
+   (RQ1); the protocol's windows are rain_event with CHIRPS (below).
+   window.method = product_decline (a comparison set; build_windows.py
    --window-method) applies the same detection to the product series instead, as a correction applied
    without a probe must: the product with its snow days blanked (not masked by the probe's gaps), dz the
    product layer's thickness (config window.product_decline.dz_m: L4 surface 0.05 m, NLDAS 0-10 cm 0.10 m,
    L4 root zone 1.0 m) and theta_fc the product series' 98th percentile. Coverage, day-0 and
    normalization rules are unchanged, so a window still needs the probe on >= min_coverage of its days.
-   Antecedent rain (config window.antecedent_rain, off in the protocol; under investigation since
-   2026-12-09, build_windows.py --antecedent-rain-mm): when min_mm is set, a window is kept only if CHIRPS
+   Antecedent rain (config window.antecedent_rain, off in the protocol; with product_decline only,
+   build_windows.py --antecedent-rain-mm): when min_mm is set, a window is kept only if CHIRPS
    on one of the days_before days before day 0 is >= min_mm (a missing day does not count), so windows
    follow a large rain event. Rain only: no probe information selects windows.
-   window.method = rain_event (under investigation since 2026-12-10; build_windows.py --window-method
+   window.method = rain_event (the protocol's method, with CHIRPS; build_windows.py --window-method
    rain_event; config window.rain_event) is not drydown-based at all: daily rain alone sets the windows
    (rain_windows). Day 0 is the day after a day with rain >= start_mm (10 mm), if day 0 has rain < end_mm
    (2 mm); the window ends the day before the next day with rain >= end_mm or a missing rain day, or after
    max_days (30) days, whichever comes first, and is kept if >= min_days. The selection rain is CHIRPS
    (window.rain_event.source chirps) or the product's own precipitation (source product,
    products.<name>.rain_column; build() argument select_rain); the model rain inputs follow the selecting rain
-   (build_features.py). v1 (2026-12-10) used start_mm = end_mm = 20 with CHIRPS. No start check, decline rule or detection on the
+   (build_features.py). An earlier set used start_mm = end_mm = 20 with CHIRPS. No start check, decline rule or detection on the
    probe or product. Snow days are not gaps here: they are invalid days, and the coverage, day-0 and
    normalization rules are unchanged.
 2. Pairs (one probe series per station and layer): the product's surface layer with the station's

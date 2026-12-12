@@ -16,7 +16,7 @@
     "day_rain_prev_mm",
     "day_rain_cum_mm"
   ],
-  "day_inputs_note": "added 2026-12-10 (user): the window's rain on day t, on day t - 1 and from day 0 to t (window_forcing.parquet; day_rain_prev_mm from features.add_day_lags). The rain is the windows' rain input (CHIRPS, or the product's own rain for own-rain windows). Plain boosting sees rain only as window-level totals, so it can place a rain event in time only through the product. A variant under investigation, not the protocol's boosting.",
+  "day_inputs_note": "the window's rain on day t, on day t - 1 and from day 0 to t (window_forcing.parquet; day_rain_prev_mm from features.add_day_lags). The rain is the windows' rain input (CHIRPS, or the product's own rain for own-rain windows). Plain boosting sees rain only as window-level totals, so it can place a rain event in time only through the product. An explored variant, not the protocol's boosting; not reported.",
   "params": {
     "max_iter": 2000,
     "early_stopping": "grouped",

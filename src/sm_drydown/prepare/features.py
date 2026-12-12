@@ -1,4 +1,4 @@
-"""Window-level model inputs for the drydown correction (docs/project_summary.md P5 rule 3).
+"""Window-level model inputs for the drydown correction; no input identifies a station.
 
 One row per window (build_windows.py output) with identifiers, the cell-equal weight and the allowed
 inputs, in groups a model run can switch on or off (config/models/*.json):
@@ -21,12 +21,12 @@ window has ended. Window length is not an input.
   available wherever the correction is applied. (The ISMN-metadata texture sensitivity was removed on
   2026-12-09.)
 No design or date inputs: probe centre depth and layer were inputs (group "design") until 2026-12-09,
-when they were removed (decided 2026-12-09: the surface depths mostly identified the network, e.g. 5.08 cm
+when they were removed (the surface depths mostly identified the network, e.g. 5.08 cm
 SCAN/SNOTEL vs 5.0 cm USCRN, and a corrected product has no probe depth); each layer is trained on its own.
 The window's start day of year (sin/cos) was an input until 2026-12-09, and the year never was.
 
 Window extent (group window_extent; product-selected windows only). When the windows were chosen from the
-product series (window.method product_decline, under investigation since 2026-12-09) the product, not
+product series (window.method product_decline, a comparison set) the product, not
 the probe, sets where a window ends, so its length and end are known without a probe and two inputs come
 back: window_n_days and window_product_s_end (the product's normalized value on the window's last day,
 snow days masked). build_features adds them only for such windows, and train.py refuses them otherwise.
@@ -290,7 +290,7 @@ GROUPS = {
 }
 WINDOW_EXTENT = "window_extent"
 
-# Rain inputs were named after CHIRPS until 2026-12-10 (user: generic names, since own-rain windows take their
+# Rain inputs were named after CHIRPS until 2026-12-10 (generic names since, because own-rain windows take their
 # rain inputs from the product's rain). Feature and forcing tables built before then carry the old names; runs
 # trained before then store them in their fitted models.
 LEGACY_RAIN = {"day_chirps_mm": "day_rain_mm", "day_chirps_cum_mm": "day_rain_cum_mm"}

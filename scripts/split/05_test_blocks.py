@@ -1,7 +1,7 @@
-"""Spatial block ids of the held-out test stations, on the CV grid (decided 2026-12-11, user; docs/project_summary.md
-"Uncertainty"): EPSG:5070, 300 km squares from origin x0 = -2,400,000 m, y0 = 200,000 m, each coloc_group placed by
-its centroid, as scripts/split/03_spatial_design.py block_ids(..., "grid", 300) labels the CV stations. The test
-regions' 95% intervals resample these blocks. Station locations only; no results.
+"""Spatial block ids of the held-out test stations, on the CV grid: EPSG:5070, 300 km squares from origin
+x0 = -2,400,000 m, y0 = 200,000 m, each coloc_group placed by its centroid, as scripts/split/03_spatial_design.py
+block_ids(..., "grid", 300) labels the CV stations. The test regions' 95% intervals resample these blocks.
+Station locations only; no results.
 
 Invocation (from the repository root):
     pixi run python scripts/split/05_test_blocks.py [--write]

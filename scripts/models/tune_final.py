@@ -1,5 +1,5 @@
-"""Final models of one dataset on all development stations (docs/project_summary.md "Final models";
-docs/tuning_execution_plan.md §10): one grid search per model on every train_cv station (the same spatial-block
+"""Final models of one dataset on all development stations (docs/tuning_execution_plan.md
+§10): one grid search per model on every train_cv station (the same spatial-block
 inner folds), the best setting refitted on all of them, and the grids widened round by round. Tune and fit only:
 train.py --mode final_fit writes no test-region predictions.
 
@@ -12,7 +12,7 @@ climatology, global_rescale; fitted, no grid), boosting, boosting_no_covariates 
 grids: config/final_grids.json (scripts/models/final_grids.py: the values the dataset's tuned CV run searched,
 plus batch_size).
 
-Widening (decided 2026-12-11, user; replaces tune_cv.py's "at most 2 rounds" here), per model:
+Widening (replaces tune_cv.py's "at most 2 rounds" here), per model:
 - a parameter is at an edge when the best setting (lowest inner MSE) sits at its lowest or highest value; each
   such parameter gets one value past the edge (tune_cv.extend: edge x (edge / neighbour), rounded to 1-2-3-5 x
   10^k or to an integer), crossed with every value of the other parameters; combinations scored before are
@@ -58,15 +58,15 @@ REPO = Path(__file__).resolve().parents[2]
 TRAIN = REPO / "scripts" / "models" / "train.py"
 REFERENCES = ["uncorrected", "climatology", "global_rescale"]
 TUNED = ["boosting", "boosting_no_covariates", "parametric_end_to_end"]
-RULE = ("(docs/project_summary.md, Final models) One search on all train_cv stations. A parameter is at an edge when "
+RULE = ("One search on all train_cv stations. A parameter is at an edge when "
         "the best setting sits at its lowest or highest value; each gets one value past the edge (edge x (edge / "
         "neighbour), rounded to 1-2-3-5 x 10^k or to an integer). The model keeps widening while the best inner MSE "
         "improves by more than min_gain per round; it stops at gain <= min_gain, when no parameter is at an edge "
         "with a valid next value, or after max_rounds extension rounds.")
 _lock = threading.Lock()
-# lowest values a widening may reach, by model family (user, 2026-12-11: the LSTMs' batch size is not extended below
-# 64, the smallest starting value; each halving of the batch about doubles the fit time at ~2 ms per step on the GPU,
-# and on l4_rootzone batch 16 gained only ~0.6% over 64; first set to 16, then lowered to 64 the same day)
+# lowest values a widening may reach, by model family (the LSTMs' batch size is not extended below 64, the smallest
+# starting value: each halving of the batch about doubles the fit time at ~2 ms per step on the GPU, and on
+# l4_rootzone batch 16 gained only ~0.6% over 64; an earlier floor of 16 was superseded)
 FLOORS = {"sequence": {"batch_size": 64}}
 
 

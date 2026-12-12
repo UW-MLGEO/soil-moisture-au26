@@ -28,7 +28,7 @@
         [--prepared-dir output/drydown_q_prepared] [--no-tune] [--sensitivity ...] [--jobs 4]
         [--layers surface | rootzone] [--update] [--out-dir output/models/<extract>_<windows>_<mode>[_notune][_sens-<name>][_layer-<layer>]]
 
-    # L4: one model per layer, as the protocol specifies (docs/project_summary.md). Windows with more than
+    # L4: one model per layer, as the protocol specifies. Windows with more than
     # one layer need --layers: layer is not an input (removed with probe depth on 2026-12-09).
     pixi run python scripts/models/train.py --windows-dir output/gridded_points/2015-2025/windows/l4 --mode cv --layers surface
 
@@ -41,11 +41,11 @@
 
 Models: the baselines and oracles in sm_drydown.models.baselines, and any config/models/<name>.json:
 boosting, boosting_no_covariates (method 1), boosting_dayrain (boosting plus the day's rain on each daily row;
-a variant under investigation since 2026-12-10, needs window_forcing.parquet), parametric_two_stage, parametric_two_stage_valid (2a),
+an explored variant, not reported; needs window_forcing.parquet), parametric_two_stage, parametric_two_stage_valid (2a),
 parametric_end_to_end (2b), sequence_lstm (3) and the L4 root-zone exponential-filter baseline swi (score
 it in the root-zone stratum). Dropped 2026-12-09: swi_unscaled. Removed from the codebase on 2026-12-10: CDF
 matching (global_cdf, site_cdf) and the fitted-curve oracles site_curve and site_curve_all. The split is
-config/split_assignment.csv (config split block, docs/project_summary.md P5 rule 2): station roles
+config/split_assignment.csv (config split block): station roles
 train_cv (CV folds 1-5), test_region_* and buffer_excluded (never used). Training weights are
 cell-equal (sm_drydown.prepare.features.cell_weight). Models whose config has a "grid" are tuned inside
 every training set (sm_drydown.models.tuning.GridSearch: spatial-block inner folds; in the temporal check

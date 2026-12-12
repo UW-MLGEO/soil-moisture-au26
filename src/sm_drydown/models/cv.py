@@ -1,4 +1,4 @@
-"""Cross-validation plumbing shared by baselines and models (docs/project_summary.md P5 rules 2 and 4).
+"""Cross-validation plumbing shared by baselines and models.
 
 The split is frozen in config/split_assignment.csv (P5 rule 2; config split block): spatial-block CV
 folds over the train_cv stations (cv_folds), with training stations within cv_buffer_km of the

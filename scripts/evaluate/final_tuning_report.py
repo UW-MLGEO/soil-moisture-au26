@@ -1,4 +1,4 @@
-"""Review tables of the final models (docs/project_summary.md "Final models"; docs/tuning_execution_plan.md §10): for
+"""Review tables of the final models (docs/tuning_execution_plan.md §10): for
 each dataset, the setting each model chose in its one search on all train_cv stations, every widening round, a
 comparison with the 5-fold CV choices, the learning curves of the neural models, batch size against inner MSE, and
 wall times. No test-region data (the final runs predict nothing).
@@ -104,7 +104,7 @@ def main():
     out += ["## 1. Final settings", "",
             "One grid search per model and dataset on all 974 train_cv stations, then a refit of the best setting. "
             "Rounds: round 0 is the starting grid; each later round extends the parameters at an edge (rule in "
-            "docs/project_summary.md). \"vs boosting\": inner MSE relative to boosting on the same dataset.", ""]
+            "scripts/models/tune_final.py). \"vs boosting\": inner MSE relative to boosting on the same dataset.", ""]
     for k, (lab, run, _) in runs.items():
         ge = man[k]["grid_edges"]["models"]
         chosen = man[k]["chosen_params"]
@@ -199,7 +199,7 @@ def main():
             "Best inner MSE at each batch size with the other parameters re-tuned, over the combinations of the "
             "other parameters scored at every batch size; gap to the best batch size. \"Top 10\": how many of the "
             "model's 10 best settings use that batch size. Median fit seconds: the 3 inner fits of one combination "
-            "(newly fitted combinations only). The LSTMs' batch size may not be extended below 64 (user, 2026-12-11); "
+            "(newly fitted combinations only). The LSTMs' batch size may not be extended below 64; "
             "the L4 root zone LSTM's search before that floor (batch 16 allowed) is shown as \"floor 16 (superseded)\".",
             ""]
     rows = []
@@ -288,11 +288,11 @@ def main():
                              "inner MSE": f"{r.inner_mse:.5g}", "vs final": f"{100 * (r.inner_mse / final - 1):+.2f}%"})
     out += [table(rows)]
     out += ["## 8. How these runs were made", "",
-            "- Decisions (user, 2026-12-11): one search per dataset on all train_cv stations, starting from the "
+            "- Rules: one search per dataset on all train_cv stations, starting from the "
             "values the CV runs searched plus batch size 64/256/1024; widening while the best setting is at an edge "
             "and a round gains more than 0.5%, at most 6 rounds; both boosting models from the same grid; the LSTMs' "
-            "batch size not extended below 64 (first 16, lowered the same day after the batch-size analysis), the "
-            "same rule for both LSTMs; the MLP's batch size has no floor (batch 4 on L4 surface); no seed check. docs/project_summary.md \"Final models\".",
+            "batch size not extended below 64 (an earlier floor of 16 was superseded after the batch-size analysis), the "
+            "same rule for both LSTMs; the MLP's batch size has no floor (batch 4 on L4 surface); no seed check.",
             "- Compute: CPU models on one Klone ckpt-all node (40 CPUs); LSTMs on the ml4ml group's 8 RTX 6000s. The "
             "first GPU job hit its memory limit (joblib's memmaps in /dev/shm) and lost the L4 surface and NLDAS "
             "LSTM rounds in progress; it was relaunched with memmapping off, a score log that saves every "

@@ -1,6 +1,5 @@
 """GLDAS 0.25 deg soil sand, silt and clay fractions at ISMN stations: the default soil-texture input (it
-exists wherever the correction is applied); ISMN-metadata texture is the sensitivity run
-(docs/project_summary.md, Methods: covariates).
+exists wherever the correction is applied); ISMN-metadata texture is the sensitivity run.
 
     pixi run python scripts/ingest/fetch_gldas_texture.py [--stations output/gridded_points/2015-2025/stations.csv] \
         [--cache-dir output/reference/cache/gldas_texture] [--out output/reference/gldas_texture_stations.csv]

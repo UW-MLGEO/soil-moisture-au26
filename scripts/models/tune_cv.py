@@ -19,7 +19,7 @@ MKL/OpenBLAS likewise), so the final refits are single-threaded and deterministi
 <out>: predictions.parquet, tuning.csv, folds.csv, fitted/, and a manifest.json whose chosen_params cover every
 fold.
 
-Grid-edge rule (docs/project_summary.md, Tuning). After tuning, a grid parameter is at an edge when the same
+Grid-edge rule. After tuning, a grid parameter is at an edge when the same
 lowest or highest value is chosen in at least 60% of the folds (3 of 5), or 80% (4 of 5) for a two-value grid,
 where a 3-2 split carries no signal. Each edge gets one value past it: edge x (edge / its neighbour), rounded to
 1, 2, 3 or 5 x 10^k for real values and to an integer for integer ones (at least 2 for max_leaf_nodes, else 1).

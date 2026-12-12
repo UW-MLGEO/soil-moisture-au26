@@ -1,4 +1,4 @@
-"""Scores of predicted probe trajectories Δs(t) (docs/project_summary.md, Methods and evaluation; P5 rules 4-5).
+"""Scores of predicted probe trajectories Δs(t).
 
 Predictions are long: window_id, t, model, fold, ds_hat. The truth is window_days' probe_ds on valid
 days with t >= 1 (Δs(0) = 0 by construction). Per window: trajectory RMSE and MAE, the error at day 4
@@ -12,7 +12,7 @@ the same windows; a reference may be another model (e.g. boosting against global
 resample cells with replacement (paired for skill); skill also gets a paired interval from resampling the
 300 km CV blocks with all their cells (block_ci_lo, block_ci_hi), since neighbouring cells share errors. The RMSE components
 overall / within / between come from sm_drydown.evaluate.metrics.decompose on day residuals, grouped by
-cell. Output rows (docs/project_summary.md, Methods: reporting) have the columns model, product, layer, fold, stratum, metric, weighting, component, value,
+cell. Output rows have the columns model, product, layer, fold, stratum, metric, weighting, component, value,
 ci_lo, ci_hi, block_ci_lo, block_ci_hi.
 """
 

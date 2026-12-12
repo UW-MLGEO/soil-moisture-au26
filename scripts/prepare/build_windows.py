@@ -9,19 +9,19 @@
         [--rain-start-mm 10] [--rain-end-mm 2] \
         [--out-dir <points-dir>/windows/<product>[_productwin|_rainwin<start>e<end>[_ownrain]][_rain<mm>][_norm<norm-end>]]
 
-    # windows chosen from the product series instead of the probe (under investigation since 2026-12-09;
+    # windows chosen from the product series instead of the probe (a comparison set for RQ1;
     # config window.product_decline); the run dir gets a _productwin suffix
     pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2025 \
         --product nldas --start 2015-01-01 --window-method product_decline
 
-    # ... and kept only after >= 20 mm of CHIRPS on day -1 or -2 (config window.antecedent_rain; under
-    # investigation since 2026-12-09); the run dir gets a _rain20 suffix
+    # ... and kept only after >= 20 mm of CHIRPS on day -1 or -2 (config window.antecedent_rain; a
+    # comparison set); the run dir gets a _rain20 suffix
     pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2025 \
         --product nldas --start 2015-01-01 --window-method product_decline --antecedent-rain-mm 20 [--norm-end 2023-12-31]
 
-    # rain-event windows, not drydown-based: rain alone sets them (day 0 = the day after >= 10 mm, if day 0
-    # has < 2 mm; the window ends before the next >= 2 mm or missing day, or after 30 days; config
-    # window.rain_event; under investigation since 2026-12-10); the run dir gets a _rainwin10e2 suffix
+    # the CHIRPS windows (the protocol's windows): rain-event windows, not drydown-based, so rain alone sets
+    # them (day 0 = the day after >= 10 mm, if day 0 has < 2 mm; the window ends before the next >= 2 mm or
+    # missing day, or after 30 days; config window.rain_event); the run dir gets a _rainwin10e2 suffix
     pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2025 \
         --product nldas --start 2015-01-01 --window-method rain_event
 
@@ -34,7 +34,7 @@
         --product nldas --start 2015-01-01 --window-method rain_event --rain-source product \
         --rain-file output/gridded_points/2015-2025_nldas_rainf/nldas_daily.csv.gz
 
-    # v1 rain-event windows (2026-12-10: 20 mm starts and ends a window, CHIRPS)
+    # an earlier rain-event set (20 mm starts and ends a window, CHIRPS)
     pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2025 \
         --product nldas --start 2015-01-01 --window-method rain_event --rain-start-mm 20 --rain-end-mm 20 \
         --out-dir output/gridded_points/2015-2025/windows/nldas_rainwin
@@ -47,7 +47,7 @@
     pixi run python scripts/prepare/build_windows.py --points-dir output/gridded_points/2015-2025 \
         --product nldas --norm-end 2023-12-31
 
-Implements the protocol in docs/project_summary.md through src/sm_drydown/prepare/windows.py (rules and parameters
+Implements the protocol through src/sm_drydown/prepare/windows.py (rules and parameters
 there). Product columns and snow mask come from the config's products block; CHIRPS is the only rain
 (window selection and covariates) for every product, except rain_event windows built with --rain-source product. With the protocol's probe_decline method the
 probe series and candidate windows do not depend on the product, and each product's own masks, coverage

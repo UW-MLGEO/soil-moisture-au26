@@ -1,4 +1,4 @@
-"""Starting grids of the final models (docs/project_summary.md "Final models"; docs/tuning_execution_plan.md §10):
+"""Starting grids of the final models (docs/tuning_execution_plan.md §10):
 for each dataset and tuned model, every value its tuned CV run on the CHIRPS windows searched (tuning.csv, grid
 extensions included), plus the values of any grid parameter the CV run did not tune (batch_size, added
 2026-12-11) from the model's config. boosting and boosting_no_covariates start from the same grid, the union of

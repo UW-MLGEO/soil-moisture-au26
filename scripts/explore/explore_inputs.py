@@ -23,7 +23,7 @@ cell-equal: stations (or sensors at one nominal depth) sharing a product grid ce
 (sm_drydown.prepare.cells), then medians and IQRs are taken across cells. Maps and scatter plots show
 individual stations.
 
-Drydowns (sm_drydown.evaluate.drydowns; windows and normalization as in the protocol in docs/project_summary.md,
+Drydowns (sm_drydown.evaluate.drydowns; windows and normalization as in the protocol,
 probe vs each product with windows under --windows-dir, i.e. <windows-dir>/l4 and <windows-dir>/nldas
 from build_windows.py --product): per window, absolute (m3/m3) and normalized drops (to the end and at day 4), late
 drying rates, exponential decay time tau and drydown shape q (drydown-q fits; --skip-fits leaves them

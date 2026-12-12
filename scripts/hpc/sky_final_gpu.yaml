@@ -1,6 +1,6 @@
-# Final LSTM models (docs/tuning_execution_plan.md §10): all 8 RTX 6000s of the ml4ml group's gpu-rtx6k node (user,
-# 2026-12-11; not preemptible), the whole node's 40 CPUs (user, 2026-12-11: 13 cores per dataset, 6 grid workers
-# per model: 36 concurrent fits, 4-5 per GPU), 320 GB, 8 h limit. Relaunch 2026-12-11 (the first run hit its 320 GB
+# Final LSTM models (docs/tuning_execution_plan.md §10): all 8 RTX 6000s of the ml4ml group's gpu-rtx6k node (not
+# preemptible), the whole node's 40 CPUs (13 cores per dataset, 6 grid workers per model: 36 concurrent fits, 4-5
+# per GPU), 320 GB, 8 h limit. Relaunch 2026-12-11 (the first run hit its 320 GB
 # memory limit): 360 GB, joblib data on local disk, fewer workers on the larger datasets (DATASET_CORES). Runs scripts/hpc/final_job.sh
 # with JOB=gpu. Tune and fit only. Launch after the code is synced (scripts/hpc/sync_to_klone.sh with TUNE_BASE):
 #   cd ../skypilot-hyak && pixi run sky launch -c smdd-final-gpu ../soil-moisture-au26/scripts/hpc/sky_final_gpu.yaml -d -y

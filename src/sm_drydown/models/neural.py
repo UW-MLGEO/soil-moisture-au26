@@ -1,4 +1,4 @@
-"""Neural core models trained directly on the probe's trajectory (docs/project_summary.md, Methods: models).
+"""Neural core models trained directly on the probe's trajectory.
 
 Both minimize the cell-equal day-weighted squared error of Δs_probe(t) on scored days (t >= 1), the same
 loss the other models use (day_weight from sm_drydown.models.cv.day_table), with PyTorch on the CPU and

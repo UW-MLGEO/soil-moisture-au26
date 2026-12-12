@@ -1,6 +1,6 @@
 # Course deliverables of the q phase
 
-These files document the earlier target of this project (predicting the drydown exponent q from covariates) and the course AI-readiness assignment. They are kept for the record; the current target is described in [../project_outline.md](../project_outline.md).
+These files document the earlier target of this project (predicting the drydown exponent q from covariates) and the course AI-readiness assignment. They are kept for the record; the current target is described in the [main README](../../README.md).
 
 - [proposal_q_prediction.md](proposal_q_prediction.md): the original course proposal
 - [ai_ready_dataset.md](ai_ready_dataset.md), [ai_readiness_reflection.md](ai_readiness_reflection.md), [ai_readiness_critique.md](ai_readiness_critique.md): the AI-readiness deliverable

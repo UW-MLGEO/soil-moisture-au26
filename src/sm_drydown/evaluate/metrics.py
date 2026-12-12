@@ -1,4 +1,4 @@
-"""Group-equal statistics for drydown-correction evaluation (docs/project_summary.md P5, rules 4-5).
+"""Group-equal statistics for drydown-correction evaluation.
 
 A group is a product cell in the project's summaries (sm_drydown.prepare.cells): each group's rows
 together carry equal weight, and error is split into a between-group part (group mean residuals) and a

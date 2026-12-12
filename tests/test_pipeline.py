@@ -98,7 +98,7 @@ class Features(unittest.TestCase):
                         and np.isnan(t.product_rate_late.iat[1]))        # only day 4 among days 1..7
 
     def test_replace_rain_feeds_the_rain_inputs(self):
-        """Own-rain windows (2026-12-10, user): replace_rain swaps CHIRPS for the selecting rain, keeping PET; the
+        """Own-rain windows: replace_rain swaps CHIRPS for the selecting rain, keeping PET; the
         antecedent sum and window_forcing's day_rain_mm then read that rain. A day only the rain table has is
         kept (PET missing there); a day only station_day has keeps its PET and gets no rain."""
         d = pd.date_range("2020-01-01", periods=5)

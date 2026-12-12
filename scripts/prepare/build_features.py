@@ -18,13 +18,13 @@
         --forcing-out output/gridded_points/2015-2025/windows/l4_rainwin10e2/window_forcing_rain-product.parquet
 
 Rain inputs (antecedent and in-window rain totals, and the daily rain in window_forcing.parquet) come from
-the rain that selected the windows (decided 2026-12-10, user): CHIRPS, except for rain-event windows built
+the rain that selected the windows: CHIRPS, except for rain-event windows built
 with --rain-source product, whose inputs use the product's own rain (L4 l4_precip_mm; NLDAS Noah Rainf from the
 rain file their manifest records). --rain-source auto (default) follows the windows' manifest. The columns keep
-generic names (rain_prior_<d>d_mm, rain_0_<H>d_mm; day_rain_mm, day_rain_cum_mm; named chirps_* before 2026-12-10);
+generic names (rain_prior_<d>d_mm, rain_0_<H>d_mm; day_rain_mm, day_rain_cum_mm; older tables name them chirps_*);
 features_manifest.json records rain_source and rain_file.
 
-Inputs and rules: sm_drydown.prepare.features (allowed inputs per docs/project_summary.md P5 rule 3; the
+Inputs and rules: sm_drydown.prepare.features (no input identifies a station; the
 antecedent windows in config/features.json). Prerequisites: scripts/prepare/build_windows.py for the same
 extract and product; the extract's product daily table (or --product-file); drydown-q's prepared tables
 (CHIRPS and gridMET PET at the stations); scripts/ingest/fetch_gldas_texture.py for the soil fractions

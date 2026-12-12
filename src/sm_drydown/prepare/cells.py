@@ -1,4 +1,4 @@
-"""The product grid cell holding each station, for cell-equal weighting (docs/project_summary.md P5).
+"""The product grid cell holding each station, for cell-equal weighting.
 
 Each product cell weighs equally in training and evaluation; stations that share a cell share its
 weight. Cell ids are strings "<product>:<row>_<column>":

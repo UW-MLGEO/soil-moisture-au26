@@ -1,6 +1,6 @@
 """Drydown windows (src/sm_drydown/prepare/windows.py) on small synthetic series (no data files).
 
-Each test names the protocol rule it checks (the protocol in docs/project_summary.md): probe-decline detection without fit filter,
+Each test names the protocol rule it checks: probe-decline detection without fit filter,
 rain checked only at the event start, the cap and minimum length, gaps, the 0-1 m profile mean, shared masks, coverage and day-0 rules, per-series normalization,
 one surface series per station (replicates averaged), and products other than L4 (NLDAS: own columns and SWE mask, no root zone, no forcing rain);
 and the product_decline variant (windows detected on the product with the product layer's thickness).
@@ -19,7 +19,7 @@ P = windows.load_protocol()
 
 class Protocol(unittest.TestCase):
     def test_protocol_values(self):
-        self.assertEqual(P["window"]["method"], "rain_event")  # the CHIRPS windows (decided 2026-12-10)
+        self.assertEqual(P["window"]["method"], "rain_event")  # the CHIRPS windows
         self.assertEqual((P["window"]["rain_event"]["start_mm"], P["window"]["rain_event"]["end_mm"]), (10, 2))
         self.assertEqual(P["window"]["rain_event"]["source"], "chirps")
         self.assertEqual(P["window"]["probe_decline"]["fit_quality_rules"], "none")
@@ -28,7 +28,7 @@ class Protocol(unittest.TestCase):
         self.assertEqual((P["normalization"]["lo_percentile"], P["normalization"]["hi_percentile"],
                           P["normalization"]["min_common_days"]), (1.0, 99.0, 365))
         self.assertNotIn("sensitivity_methods", P["window"])
-        # decided 2026-12-08: two primary skill references, and site_climatology as the main oracle
+        # two primary skill references, and site_climatology as the main oracle
         self.assertEqual(P["evaluation"]["primary_skill_refs"], ["uncorrected", "climatology"])
         self.assertEqual(P["split"]["temporal"]["main_oracle"], "site_climatology")
 
@@ -184,7 +184,7 @@ def product_led(product_rate=0.012, probe_gap=(), flat_product=False, n=60):
 
 
 class ProductDecline(unittest.TestCase):
-    """window.method product_decline (under investigation since 2026-12-09): the same drydown-q detection,
+    """window.method product_decline (a comparison set): the same drydown-q detection,
     run on the product series with the product layer's thickness as dz; the probe only has to cover
     >= min_coverage of the window's days."""
 
@@ -222,7 +222,7 @@ class ProductDecline(unittest.TestCase):
 
 
 class AntecedentRain(unittest.TestCase):
-    """window.antecedent_rain (under investigation since 2026-12-09): with min_mm set, a product-selected window
+    """window.antecedent_rain (a comparison set): with min_mm set, a product-selected window
     is kept only if CHIRPS on day -1 or day -2 is >= min_mm. The fixture's window starts on day index 10
     (2020-04-11) after 20 mm of CHIRPS on index 9 (day -1)."""
 
@@ -255,7 +255,7 @@ class AntecedentRain(unittest.TestCase):
 
 
 class RainEvent(unittest.TestCase):
-    """window.method rain_event (under investigation since 2026-12-10): daily rain alone sets the windows.
+    """window.method rain_event (the protocol's method): daily rain alone sets the windows.
     Day 0 is the day after a day with rain >= start_mm (10 mm), if day 0 has rain < end_mm (2 mm); the window
     ends before the next day with rain >= end_mm or a missing day, or after 30 days, and needs >= min_days (5)
     days. The selection rain is CHIRPS or the product's own (build(select_rain=...), rain_table). The v1

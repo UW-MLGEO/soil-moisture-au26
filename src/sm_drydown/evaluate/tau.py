@@ -1,4 +1,4 @@
-"""τ error, the secondary metric for predicted trajectories (docs/project_summary.md, Methods and evaluation).
+"""τ error, the secondary metric for predicted trajectories.
 
 Each model's prediction is turned into a probe-space trajectory and fitted with the same exponential as
 RQ1, sm_drydown.evaluate.drydowns.fit_exponential (drydown-q's fit_event, default settings). That fit is
