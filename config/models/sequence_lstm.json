@@ -1,6 +1,6 @@
 {
   "family": "sequence",
-  "description": "Sequence model (src/sm_drydown/models/neural.py, SequenceModel): a forward (causal) LSTM over window days on broadcast window inputs plus per-day product s(t), \u0394s(t), CHIRPS and PET (window_forcing.parquet); \u0394s_hat(t) = y(t) - y(0). Bidirectional until 2026-12-09 (it saw where the probe's window ends).",
+  "description": "Sequence model (src/sm_drydown/models/neural.py, SequenceModel): a forward (causal) LSTM over window days on broadcast window inputs (the same window groups as boosting) plus the product's per-day s(t) and Δs(t); Δs_hat(t) = y(t) - y(0). Bidirectional until 2026-12-09 (it saw where the probe's window ends).",
   "groups": [
     "product",
     "rain_antecedent",
@@ -20,11 +20,7 @@
     "seed": 0,
     "day_inputs": [
       "product_s",
-      "product_ds",
-      "day_rain_mm",
-      "day_pet_mm",
-      "day_rain_cum_mm",
-      "day_pet_cum_mm"
+      "product_ds"
     ],
     "bidirectional": false
   },
@@ -52,5 +48,6 @@
   "tuning": "params are the base values; each grid combination is scored inside every training set (sm_drydown.models.tuning: spatial-block inner folds, or the last 2 training years in the temporal check) and the best is refitted on the whole training set; train.py --no-tune uses params as they are",
   "grid_status": "learning rates widened 2026-12-09 (boosting chose the grid's low edge 0.05 in most fits; end-to-end the high edge 0.003, the LSTM the low edge 0.001)",
   "groups_note": "window_extent (window_n_days, window_product_s_end) exists only for product-selected windows (window.method product_decline); probe-selected features have no such columns",
-  "epochs_note": "epochs [80, 160] (the earliest runs used 40): the inner folds decide and the grid-edge rule (scripts/models/tune_cv.py) extends it if 160 wins"
+  "epochs_note": "epochs [80, 160] (the earliest runs used 40): the inner folds decide and the grid-edge rule (scripts/models/tune_cv.py) extends it if 160 wins",
+  "day_inputs_note": "Inputs match boosting's, so the two models see the same information: rain and reference ET enter only as the window-level groups (rain_antecedent, rain_window, pet), not as daily series. On the CHIRPS windows the daily rain would be nearly all zero (about 2% of days have any, at most 2 mm)."
 }

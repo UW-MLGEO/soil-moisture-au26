@@ -13,7 +13,7 @@ One grid search per model and dataset on all 974 train_cv stations, then a refit
 | Boosting | learning_rate 5e-2, max_leaf_nodes 31, min_samples_leaf 500 | 0.020677 | +0.0% | 1 | no parameter at an edge with a valid next value | none |
 | Boosting, no covariates | learning_rate 1e-1, max_leaf_nodes 3, min_samples_leaf 2500 | 0.022651 | +9.5% | 2 | gain 0.0805% <= 0.5% | learning_rate high, max_leaf_nodes low, min_samples_leaf high |
 | End-to-end MLP | batch_size 1024, hidden 128, lr 3e-2 | 0.024365 | +17.8% | 2 | gain 0.3000% <= 0.5% | hidden high |
-| LSTM | batch_size 64, epochs 40, hidden 64, lr 3e-5 | 0.020128 | -2.7% | 2 | gain 0.0000% <= 0.5% | batch_size low |
+| LSTM | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.020346 | -1.6% | 2 | gain 0.0000% <= 0.5% | batch_size low |
 | LSTM, no covariates | batch_size 1024, epochs 80, hidden 8, lr 3e-3 | 0.021733 | +5.1% | 2 | gain 0.0903% <= 0.5% | hidden low, batch_size high |
 
 ### L4 surface
@@ -23,7 +23,7 @@ One grid search per model and dataset on all 974 train_cv stations, then a refit
 | Boosting | learning_rate 1e-1, max_leaf_nodes 7, min_samples_leaf 500 | 0.02336 | +0.0% | 2 | gain 0.0000% <= 0.5% | none |
 | Boosting, no covariates | learning_rate 5e-2, max_leaf_nodes 31, min_samples_leaf 2500 | 0.025739 | +10.2% | 2 | gain 0.0000% <= 0.5% | none |
 | End-to-end MLP | batch_size 4, hidden 32, lr 3e-3 | 0.02599 | +11.3% | 3 | gain 0.4661% <= 0.5% | hidden low, batch_size low |
-| LSTM | batch_size 256, epochs 40, hidden 128, lr 3e-4 | 0.021995 | -5.8% | 2 | gain 0.0000% <= 0.5% | none |
+| LSTM | batch_size 64, epochs 20, hidden 16, lr 3e-3 | 0.022148 | -5.2% | 2 | gain 0.0000% <= 0.5% | batch_size low |
 | LSTM, no covariates | batch_size 64, epochs 40, hidden 64, lr 3e-3 | 0.024141 | +3.3% | 2 | gain 0.0000% <= 0.5% | batch_size low |
 
 ### L4 root zone
@@ -33,7 +33,7 @@ One grid search per model and dataset on all 974 train_cv stations, then a refit
 | Boosting | learning_rate 1e-1, max_leaf_nodes 64, min_samples_leaf 500 | 0.0075831 | +0.0% | 3 | gain 0.0000% <= 0.5% | none |
 | Boosting, no covariates | learning_rate 2e-2, max_leaf_nodes 15, min_samples_leaf 500 | 0.0080025 | +5.5% | 2 | gain 0.1193% <= 0.5% | min_samples_leaf high |
 | End-to-end MLP | batch_size 256, hidden 128, lr 1e-4 | 0.0087664 | +15.6% | 2 | gain 0.0842% <= 0.5% | lr low, hidden high |
-| LSTM | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.0076009 | +0.2% | 2 | gain 0.0000% <= 0.5% | batch_size low |
+| LSTM | batch_size 256, epochs 10, hidden 128, lr 1e-2 | 0.0075641 | -0.3% | 2 | gain 0.4304% <= 0.5% | lr high, hidden high, epochs low |
 | LSTM, no covariates | batch_size 1024, epochs 20, hidden 16, lr 3e-3 | 0.0078797 | +3.9% | 2 | gain 0.0000% <= 0.5% | none |
 
 ## 2. Final settings and the 5-fold CV choices
@@ -55,7 +55,7 @@ For each tuned parameter: the final value, and the values the 5 outer folds of t
 | End-to-end MLP | lr | 3e-2 | 1e-2 (1), 3e-2 (4) | yes |
 | LSTM | batch_size | 64 | not tuned in CV |  |
 | LSTM | epochs | 40 | 20 (2), 80 (2), 160 (1) | no |
-| LSTM | hidden | 64 | 32 (1), 64 (2), 128 (2) | yes |
+| LSTM | hidden | 128 | 32 (1), 64 (2), 128 (2) | yes |
 | LSTM | lr | 3e-5 | 3e-5 (3), 1e-4 (1), 3e-4 (1) | yes |
 | LSTM, no covariates | batch_size | 1024 | not tuned in CV |  |
 | LSTM, no covariates | epochs | 80 | not tuned in CV |  |
@@ -75,10 +75,10 @@ For each tuned parameter: the final value, and the values the 5 outer folds of t
 | End-to-end MLP | batch_size | 4 | not tuned in CV |  |
 | End-to-end MLP | hidden | 32 | 32 (2), 64 (3) | yes |
 | End-to-end MLP | lr | 3e-3 | 1e-2 (2), 3e-2 (3) | no |
-| LSTM | batch_size | 256 | not tuned in CV |  |
-| LSTM | epochs | 40 | 20 (1), 40 (1), 80 (3) | yes |
-| LSTM | hidden | 128 | 64 (3), 128 (2) | yes |
-| LSTM | lr | 3e-4 | 3e-5 (3), 1e-4 (2) | no |
+| LSTM | batch_size | 64 | not tuned in CV |  |
+| LSTM | epochs | 20 | 20 (1), 40 (1), 80 (3) | yes |
+| LSTM | hidden | 16 | 64 (3), 128 (2) | no |
+| LSTM | lr | 3e-3 | 3e-5 (3), 1e-4 (2) | no |
 | LSTM, no covariates | batch_size | 64 | not tuned in CV |  |
 | LSTM, no covariates | epochs | 40 | not tuned in CV |  |
 | LSTM, no covariates | hidden | 64 | not tuned in CV |  |
@@ -97,10 +97,10 @@ For each tuned parameter: the final value, and the values the 5 outer folds of t
 | End-to-end MLP | batch_size | 256 | not tuned in CV |  |
 | End-to-end MLP | hidden | 128 | 8 (1), 16 (2), 32 (2) | no |
 | End-to-end MLP | lr | 1e-4 | 3e-4 (4), 1e-3 (1) | no |
-| LSTM | batch_size | 64 | not tuned in CV |  |
-| LSTM | epochs | 40 | 20 (5) | no |
+| LSTM | batch_size | 256 | not tuned in CV |  |
+| LSTM | epochs | 10 | 20 (5) | no |
 | LSTM | hidden | 128 | 32 (1), 128 (4) | yes |
-| LSTM | lr | 3e-5 | 1e-4 (4), 3e-4 (1) | no |
+| LSTM | lr | 1e-2 | 1e-4 (4), 3e-4 (1) | no |
 | LSTM, no covariates | batch_size | 1024 | not tuned in CV |  |
 | LSTM, no covariates | epochs | 20 | not tuned in CV |  |
 | LSTM, no covariates | hidden | 16 | not tuned in CV |  |
@@ -119,8 +119,8 @@ Every round of every model: grid size, the values added, the best setting and it
 | Boosting, no covariates | 1 | 100 | max_leaf_nodes 3, min_samples_leaf 4 | learning_rate 1e-1, max_leaf_nodes 3, min_samples_leaf 2500 | 0.022651 | 0.08% | learning_rate high, max_leaf_nodes low, min_samples_leaf high | 2 |
 | End-to-end MLP | 0 | 30 |  | batch_size 1024, hidden 64, lr 3e-2 | 0.024438 |  | hidden high, batch_size high | 5 |
 | End-to-end MLP | 1 | 60 | batch_size 4096, hidden 128 | batch_size 1024, hidden 128, lr 3e-2 | 0.024365 | 0.30% | hidden high | 5 |
-| LSTM | 0 | 240 |  | batch_size 64, epochs 40, hidden 64, lr 3e-5 | 0.020128 |  | lr low, batch_size low | 331* |
-| LSTM | 1 | 288 | lr 1e-5 | batch_size 64, epochs 40, hidden 64, lr 3e-5 | 0.020128 | 0.00% | batch_size low | 9 |
+| LSTM | 0 | 240 |  | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.020346 |  | lr low, hidden high, batch_size low | 65 |
+| LSTM | 1 | 360 | hidden 256, lr 1e-5 | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.020346 | 0.00% | batch_size low | 39 |
 | LSTM, no covariates | 0 | 240 |  | batch_size 256, epochs 80, hidden 16, lr 3e-3 | 0.021753 |  | lr high, hidden low | 330* |
 | LSTM, no covariates | 1 | 360 | hidden 8, lr 1e-2 | batch_size 1024, epochs 80, hidden 8, lr 3e-3 | 0.021733 | 0.09% | hidden low, batch_size high | 17 |
 
@@ -135,8 +135,8 @@ Every round of every model: grid size, the values added, the best setting and it
 | End-to-end MLP | 0 | 30 |  | batch_size 64, hidden 64, lr 1e-2 | 0.026428 |  | hidden high, batch_size low | 4 |
 | End-to-end MLP | 1 | 60 | batch_size 16, hidden 128 | batch_size 16, hidden 64, lr 3e-3 | 0.026111 | 1.20% | batch_size low | 15 |
 | End-to-end MLP | 2 | 75 | batch_size 4 | batch_size 4, hidden 32, lr 3e-3 | 0.02599 | 0.47% | hidden low, batch_size low | 48 |
-| LSTM | 0 | 240 |  | batch_size 256, epochs 40, hidden 128, lr 3e-4 | 0.021995 |  | hidden high | 299* |
-| LSTM | 1 | 300 | hidden 256 | batch_size 256, epochs 40, hidden 128, lr 3e-4 | 0.021995 | 0.00% | none | 31* |
+| LSTM | 0 | 240 |  | batch_size 64, epochs 20, hidden 16, lr 3e-3 | 0.022148 |  | lr high, hidden low, epochs low, batch_size low | 56 |
+| LSTM | 1 | 450 | epochs 10, hidden 8, lr 1e-2 | batch_size 64, epochs 20, hidden 16, lr 3e-3 | 0.022148 | 0.00% | batch_size low | 33 |
 | LSTM, no covariates | 0 | 240 |  | batch_size 64, epochs 40, hidden 64, lr 3e-3 | 0.024141 |  | lr high, batch_size low | 299* |
 | LSTM, no covariates | 1 | 288 | batch_size 16, lr 1e-2 | batch_size 64, epochs 40, hidden 64, lr 3e-3 | 0.024141 | 0.00% | batch_size low | 31* (dropped batch_size 16) |
 
@@ -151,8 +151,8 @@ Every round of every model: grid size, the values added, the best setting and it
 | Boosting, no covariates | 1 | 48 | min_samples_leaf 500 | learning_rate 2e-2, max_leaf_nodes 15, min_samples_leaf 500 | 0.0080025 | 0.12% | min_samples_leaf high | 1 |
 | End-to-end MLP | 0 | 60 |  | batch_size 1024, hidden 64, lr 3e-4 | 0.0087738 |  | lr low, hidden high, batch_size high | 4 |
 | End-to-end MLP | 1 | 120 | batch_size 4096, hidden 128, lr 1e-4 | batch_size 256, hidden 128, lr 1e-4 | 0.0087664 | 0.08% | lr low, hidden high | 3 |
-| LSTM | 0 | 240 |  | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.0076009 |  | lr low, hidden high, batch_size low | 1 |
-| LSTM | 1 | 360 | hidden 256, lr 1e-5 | batch_size 64, epochs 40, hidden 128, lr 3e-5 | 0.0076009 | 0.00% | batch_size low | 1 |
+| LSTM | 0 | 240 |  | batch_size 64, epochs 20, hidden 64, lr 3e-3 | 0.0075968 |  | lr high, epochs low, batch_size low | 42 |
+| LSTM | 1 | 360 | epochs 10, lr 1e-2 | batch_size 256, epochs 10, hidden 128, lr 1e-2 | 0.0075641 | 0.43% | lr high, hidden high, epochs low | 14 |
 | LSTM, no covariates | 0 | 240 |  | batch_size 1024, epochs 20, hidden 16, lr 3e-3 | 0.0078797 |  | lr high, hidden low, epochs low, batch_size high | 44 |
 | LSTM, no covariates | 1 | 600 | batch_size 4096, epochs 10, hidden 8, lr 1e-2 | batch_size 1024, epochs 20, hidden 16, lr 3e-3 | 0.0078797 | 0.00% | none | 216* |
 
@@ -163,15 +163,15 @@ Each neural model's final setting trained on each CV fold's training stations (b
 | dataset | model | epochs | last train loss | last held-out loss | lowest held-out epoch | last vs lowest |
 |---|---|---|---|---|---|---|
 | NLDAS surface | End-to-end MLP | 80 | 0.023357 | 0.025016 | 26 | 5.27% |
-| NLDAS surface | LSTM | 40 | 0.018776 | 0.020348 | 36 | 0.17% |
+| NLDAS surface | LSTM | 40 | 0.018976 | 0.020487 | 36 | 0.41% |
 | L4 surface | End-to-end MLP | 80 | 0.025459 | 0.026059 | 27 | 1.39% |
-| L4 surface | LSTM | 40 | 0.019169 | 0.022237 | 22 | 2.79% |
+| L4 surface | LSTM | 20 | 0.020175 | 0.023152 | 10 | 5.33% |
 | L4 root zone | End-to-end MLP | 80 | 0.008113 | 0.0087617 | 72 | 0.81% |
-| L4 root zone | LSTM | 40 | 0.0069518 | 0.0076145 | 38 | 0.59% |
+| L4 root zone | LSTM | 10 | 0.0071842 | 0.0078288 | 8 | 5.31% |
 
 ## 5. Batch size and inner MSE (neural models)
 
-Best inner MSE at each batch size with the other parameters re-tuned, over the combinations of the other parameters scored at every batch size; gap to the best batch size. "Top 10": how many of the model's 10 best settings use that batch size. Median fit seconds: the 3 inner fits of one combination (newly fitted combinations only). The LSTMs' batch size may not be extended below 64; the L4 root zone LSTM's search before that floor (batch 16 allowed) is shown as "floor 16 (superseded)".
+Best inner MSE at each batch size with the other parameters re-tuned, over the combinations of the other parameters scored at every batch size; gap to the best batch size. "Top 10": how many of the model's 10 best settings use that batch size. Median fit seconds: the 3 inner fits of one combination (newly fitted combinations only). The LSTMs' batch size may not be extended below 64. A superseded search of the same inputs is shown as "(superseded: <name>)" (floor16: the L4 root zone search before that floor, batch 16 allowed); searches of earlier inputs are left out (§6).
 
 | dataset | model | batch | best inner MSE | gap | top 10 | median fit s |
 |---|---|---|---|---|---|---|
@@ -179,9 +179,9 @@ Best inner MSE at each batch size with the other parameters re-tuned, over the c
 | NLDAS surface | End-to-end MLP | 256 | 0.02452 | +0.64% | 3 | 38 |
 | NLDAS surface | End-to-end MLP | 1024 | 0.024365 | +0.00% | 4 | 28 |
 | NLDAS surface | End-to-end MLP | 4096 | 0.024414 | +0.20% | 1 | 15 |
-| NLDAS surface | LSTM | 64 | 0.020128 | +0.00% | 6 | 167 |
-| NLDAS surface | LSTM | 256 | 0.020176 | +0.24% | 3 | 48 |
-| NLDAS surface | LSTM | 1024 | 0.020203 | +0.37% | 1 | 42 |
+| NLDAS surface | LSTM | 64 | 0.020346 | +0.00% | 6 | 157 |
+| NLDAS surface | LSTM | 256 | 0.020384 | +0.18% | 4 | 45 |
+| NLDAS surface | LSTM | 1024 | 0.020429 | +0.40% | 0 | 20 |
 | NLDAS surface | LSTM, no covariates | 64 | 0.021749 | +0.07% | 4 | 158 |
 | NLDAS surface | LSTM, no covariates | 256 | 0.021753 | +0.09% | 5 | 38 |
 | NLDAS surface | LSTM, no covariates | 1024 | 0.021733 | +0.00% | 1 | 33 |
@@ -190,9 +190,9 @@ Best inner MSE at each batch size with the other parameters re-tuned, over the c
 | L4 surface | End-to-end MLP | 64 | 0.026428 | +1.69% | 0 |  |
 | L4 surface | End-to-end MLP | 256 | 0.026812 | +3.16% | 0 |  |
 | L4 surface | End-to-end MLP | 1024 | 0.026764 | +2.98% | 0 |  |
-| L4 surface | LSTM | 64 | 0.022007 | +0.06% | 6 | 143 |
-| L4 surface | LSTM | 256 | 0.021995 | +0.00% | 4 | 47 |
-| L4 surface | LSTM | 1024 | 0.022117 | +0.55% | 0 | 26 |
+| L4 surface | LSTM | 64 | 0.022148 | +0.00% | 6 | 83 |
+| L4 surface | LSTM | 256 | 0.022318 | +0.76% | 2 | 27 |
+| L4 surface | LSTM | 1024 | 0.022385 | +1.07% | 2 | 15 |
 | L4 surface | LSTM, no covariates | 64 | 0.024141 | +0.00% | 4 | 161 |
 | L4 surface | LSTM, no covariates | 256 | 0.024165 | +0.10% | 5 | 42 |
 | L4 surface | LSTM, no covariates | 1024 | 0.024223 | +0.34% | 1 | 20 |
@@ -200,55 +200,50 @@ Best inner MSE at each batch size with the other parameters re-tuned, over the c
 | L4 root zone | End-to-end MLP | 256 | 0.0087664 | +0.00% | 5 | 17 |
 | L4 root zone | End-to-end MLP | 1024 | 0.0087706 | +0.05% | 3 | 12 |
 | L4 root zone | End-to-end MLP | 4096 | 0.0087966 | +0.34% | 1 | 5 |
-| L4 root zone | LSTM | 64 | 0.0076009 | +0.00% | 7 |  |
-| L4 root zone | LSTM | 256 | 0.007613 | +0.16% | 3 |  |
-| L4 root zone | LSTM | 1024 | 0.0076244 | +0.31% | 0 |  |
+| L4 root zone | LSTM | 64 | 0.0075968 | +0.43% | 5 | 41 |
+| L4 root zone | LSTM | 256 | 0.0075641 | +0.00% | 3 | 15 |
+| L4 root zone | LSTM | 1024 | 0.0075881 | +0.32% | 2 | 10 |
 | L4 root zone | LSTM, no covariates | 64 | 0.0078824 | +0.03% | 1 | 45 |
 | L4 root zone | LSTM, no covariates | 256 | 0.0078883 | +0.11% | 2 | 18 |
 | L4 root zone | LSTM, no covariates | 1024 | 0.0078797 | +0.00% | 4 | 12 |
 | L4 root zone | LSTM, no covariates | 4096 | 0.0078895 | +0.12% | 3 | 15 |
-| L4 root zone | LSTM (floor 16, superseded) | 16 | 0.0075342 | +0.00% | 9 | 70 |
-| L4 root zone | LSTM (floor 16, superseded) | 64 | 0.0075789 | +0.59% | 1 | 27 |
-| L4 root zone | LSTM (floor 16, superseded) | 256 | 0.007613 | +1.05% | 0 | 12 |
-| L4 root zone | LSTM (floor 16, superseded) | 1024 | 0.007604 | +0.93% | 0 | 10 |
 
 ## 6. Wall time
 
-Sum of each model's round wall times (start to end; models of a job ran in parallel and shared its node); * where a round spans a GPU stop (lost or idle time included). CPU job: one ckpt-all node, 40 CPUs, 13 per dataset; GPU job: 8 RTX 6000s, workers per dataset in docs/tuning_execution_plan.md §10.7.
+Sum of each model's round wall times (start to end; models of a job ran in parallel and shared its node); * where a round spans a GPU stop (lost or idle time included). CPU job: one ckpt-all node, 40 CPUs, 13 per dataset; GPU jobs on RTX 6000s, workers per dataset in docs/tuning_execution_plan.md §10. Superseded searches are listed with their own time; "earlier inputs" marks a search of the model before its inputs changed.
 
 | dataset | model | rounds | wall min | device |
 |---|---|---|---|---|
 | NLDAS surface | Boosting | 1 | 8 | cpu |
 | NLDAS surface | Boosting, no covariates | 2 | 6 | cpu |
 | NLDAS surface | End-to-end MLP | 2 | 9 | cpu |
-| NLDAS surface | LSTM | 2 | 340* | cuda |
+| NLDAS surface | LSTM | 2 | 104 | cuda |
 | NLDAS surface | LSTM, no covariates | 2 | 347* | cuda |
+| NLDAS surface | LSTM (superseded: daily_forcing, earlier inputs) | 2 | 340* | cuda |
 | L4 surface | Boosting | 2 | 10 | cpu |
 | L4 surface | Boosting, no covariates | 2 | 6 | cpu |
 | L4 surface | End-to-end MLP | 3 | 68 | cpu |
-| L4 surface | LSTM | 2 | 330* | cuda |
+| L4 surface | LSTM | 2 | 89 | cuda |
 | L4 surface | LSTM, no covariates | 2 | 330* | cuda |
+| L4 surface | LSTM (superseded: daily_forcing, earlier inputs) | 2 | 330* | cuda |
 | L4 root zone | Boosting | 3 | 7 | cpu |
 | L4 root zone | Boosting, no covariates | 2 | 2 | cpu |
 | L4 root zone | End-to-end MLP | 2 | 7 | cpu |
-| L4 root zone | LSTM | 2 | 2 | cuda |
+| L4 root zone | LSTM | 2 | 56 | cuda |
 | L4 root zone | LSTM, no covariates | 2 | 260* | cuda |
-| L4 root zone | LSTM (floor 16, superseded) | 3 | 269* | cuda |
-
-The L4 root zone LSTM was re-selected under the batch floor from the scores of its superseded search (all reused), so its own rounds took about a minute; its compute is in the superseded row.
+| L4 root zone | LSTM (superseded: daily_forcing, earlier inputs) | 2 | 2 | cuda |
+| L4 root zone | LSTM (superseded: floor16, earlier inputs) | 3 | 269* | cuda |
 
 ## 7. Better settings scored outside the final grid
 
-Settings that were scored (in the final search, or in the superseded L4 root zone LSTM search), satisfy the batch floor, and score better than the final setting, but are not in the final grid because the widening path that added them is not the final search's. The rule picks the best setting of the final grid; these are listed for the review, not used.
+Settings that were scored (in the final search, or in a superseded search of the same inputs), satisfy the batch floor, and score better than the final setting, but are not in the final grid because the widening path that added them is not the final search's. The rule picks the best setting of the final grid; these are listed for the review, not used.
 
-| dataset | model | setting | inner MSE | vs final |
-|---|---|---|---|---|
-| L4 root zone | LSTM | batch_size 64, epochs 10, hidden 128, lr 3e-3 | 0.0075789 | -0.29% |
-| L4 root zone | LSTM | batch_size 64, epochs 10, hidden 64, lr 3e-3 | 0.0075998 | -0.01% |
+(none)
 
 ## 8. How these runs were made
 
 - Rules: one search per dataset on all train_cv stations, starting from the values the CV runs searched plus batch size 64/256/1024; widening while the best setting is at an edge and a round gains more than 0.5%, at most 6 rounds; both boosting models from the same grid; the LSTMs' batch size not extended below 64 (an earlier floor of 16 was superseded after the batch-size analysis), the same rule for both LSTMs; the MLP's batch size has no floor (batch 4 on L4 surface); no seed check.
+- Inputs: the LSTM takes boosting's window inputs and the product's daily series, without daily rain or PET series. Its final search was rerun after those series were removed (on 4 RTX 6000s, no stops); the searches of the earlier inputs stay under superseded/ and appear only in §6.
 - Compute: CPU models on one Klone ckpt-all node (40 CPUs); LSTMs on the ml4ml group's 8 RTX 6000s. The first GPU job hit its memory limit (joblib's memmaps in /dev/shm) and lost the L4 surface and NLDAS LSTM rounds in progress; it was relaunched with memmapping off, a score log that saves every combination as it is scored, and per-dataset worker counts, and restarted once more for the batch floor of 64. Rounds marked * span those stops. docs/tuning_execution_plan.md §10.7.
 - Not measured: how much inner MSE changes with the random seed alone, so gaps below about 0.5% (the widening threshold) are not distinguishable from seed noise.
 

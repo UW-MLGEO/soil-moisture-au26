@@ -111,7 +111,7 @@ pixi run -e cuda python scripts/models/tune_final.py --dataset l4_rootzone --cor
 pixi run python scripts/evaluate/learning_curves.py --dataset l4_rootzone --models parametric_end_to_end
 pixi run python scripts/evaluate/final_tuning_report.py > docs/final_tuning.md
 
-# 7. held-out test regions, scored once with the final models (no refit); repeat for the L4 run dirs with
+# 7. held-out test regions, scored with the final models (no refit); repeat for the L4 run dirs with
 #    --layers surface / rootzone
 pixi run python scripts/models/train.py --windows-dir $P/windows/nldas_rainwin10e2 \
   --mode final_test --confirm-final-test --fitted-from output/models/2015-2025_nldas_rainwin10e2_final_fit \

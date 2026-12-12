@@ -570,3 +570,32 @@ After each round, for each model:
   tau_fits.parquet and the importance files describe the current predictions; they were not recomputed. Only
   manifest.json changed in substance (predict times), and metrics_manifest.json still embeds the run manifest as
   it was at scoring time. Results: docs/test_results.md (`scripts/evaluate/test_summary.py`).
+
+### 10.8 LSTM re-tuned with boosting's inputs; test regions re-scored (2026-12-12)
+
+- About 9:10 AM PST, user: the LSTM should not be the only model with daily rain and reference ET ("we shouldn't
+  have given daily rain and reference ET to the LSTM only"). `config/models/sequence_lstm.json` `day_inputs` is now
+  the product's s(t) and Δs(t) only; rain and PET enter as boosting's window-level groups. On the CHIRPS windows the
+  daily rain series was nearly all zero (2.0% of NLDAS and 1.9% of L4 window days after day 0 have any rain, at
+  most 2 mm), so the change is mainly daily PET. The user stated that the test results did not influence the
+  change ("it is only for compatability, so it's ok to retrain and rescore"). The test regions have therefore been
+  scored twice: the first pass (2026-12-12 ~12:30 AM) with the old LSTM, this pass with the new one. Every other
+  model is unchanged and its test predictions are identical in both passes (checked row for row).
+- Re-tuning: the old LSTM searches moved on Klone and locally from `parts/sequence_lstm` to
+  `superseded/sequence_lstm_daily_forcing` (not deleted); full local copies of the old run dirs in
+  `output/models/*_final_fit_lstm-daily-forcing*`. Same starting grids (config/final_grids.json) and widening rule.
+  SkyPilot cluster `smdd-lstm-retune` (`sky_final_gpu.yaml` with `--gpus RTX6K:4 --cpus 20 --memory 128 --env
+  GPU_MODELS=sequence_lstm --env TUNE_CORES=16 --env "DATASET_CORES=nldas_surface=6 l4_surface=6 l4_rootzone=4"
+  --down`), Slurm job 44086824 on g3031 (half of the group's gpu-rtx6k allocation; the other half was not needed).
+  Training 10:24 AM - 12:11 PM PST, no stops; the cluster autodowned. Search wall time: NLDAS 104 min (2 rounds),
+  L4 surface 89 min (2), L4 root zone 56 min (2; round 1 gained 0.43%, below the 0.5% rule, with lr, hidden and
+  epochs still at edges). Chosen: NLDAS lr 3e-5, hidden 128, epochs 40, batch 64; L4 surface lr 3e-3, hidden 16,
+  epochs 20, batch 64; L4 root zone lr 1e-2, hidden 128, epochs 10, batch 256. Inner MSE vs boosting -1.6%, -5.2%,
+  -0.3% (old LSTM -2.7%, -5.8%, +0.2%). Learning curves rerun in the same job.
+- `final_tuning_report.py` now compares a superseded search's scores (§5, §7) only when its manifest records the
+  same model inputs; searches of earlier inputs appear only in §6 ("earlier inputs").
+- Test pass (local Mac, 12:12-12:15 PM PST): the old `*_final_test*` dirs moved to `*_final_test_lstm-daily-forcing*`;
+  `train.py --mode final_test --confirm-final-test --fitted-from <final_fit run>` for all eight models, then
+  evaluate.py and interpret.py (README step 7). Results: docs/test_results.md.
+- The tuned CV LSTM results (5-fold CV, docs/tuning_cv_results.md, the CV column of docs/test_results.md) still
+  come from the LSTM with daily rain and PET series; they were not rerun.

@@ -7,6 +7,9 @@ Three final run dirs and three CV run dirs are written with one boosting model a
   value the final path never added) does not appear there.
 - §7 lists that better setting once even when its score is in both the current part and the superseded part
   (reused), and leaves out a better setting below the LSTM batch floor of 64.
+- A superseded search of earlier inputs (its manifest's daily inputs differ from the current search's) is left out
+  of §5 and §7, even with a far better score, and is listed in §6 with its own wall time, marked "earlier inputs";
+  the superseded search of the same inputs (no manifest: inputs unknown) is listed there too.
 - scripts/evaluate/learning_curve_figure.py: 2 x 3 panels (MLP, LSTM x three datasets), the two panels of a column
   share the y-axis, and the marked epoch is the minimum of the fold-mean held-out loss (here epoch 2, though one fold's
   own minimum is at epoch 3).
@@ -71,6 +74,17 @@ def write_runs(md: Path):
         (run / "superseded" / "sequence_lstm_floor16" / "rounds.json").write_text(json.dumps(
             {"device": "cuda", "rounds": [rnd(0, LSTM_GRID, below, 0.018, "2026-12-11 19:00:00Z",
                                                 "2026-12-11 21:00:00Z")]}))
+        # a search of earlier inputs (daily rain): its far better in-grid score is another model's, not compared
+        lstm = lambda day: {"models": {"sequence_lstm": {"groups": ["product"], "params": {"day_inputs": day}}}}
+        (run / "parts" / "sequence_lstm" / "manifest.json").write_text(json.dumps(lstm(["product_s"])))
+        early = run / "superseded" / "sequence_lstm_daily_forcing"
+        early.mkdir(parents=True)
+        (early / "manifest.json").write_text(json.dumps(lstm(["product_s", "day_rain_mm"])))
+        pd.DataFrame([{**LSTM_BEST, "epochs": 20, "inner_mse": 0.015}]).assign(
+            model="sequence_lstm", fold="final_fit", inner_splits=3, fit_seconds=12.0).to_csv(early / "tuning.csv", index=False)
+        (early / "rounds.json").write_text(json.dumps(
+            {"device": "cuda", "rounds": [rnd(0, LSTM_GRID, LSTM_BEST, 0.015, "2026-12-11 10:00:00Z",
+                                                "2026-12-11 11:30:00Z")]}))
         (md / cv).mkdir(parents=True)
         (md / cv / "manifest.json").write_text(json.dumps({"chosen_params": {
             "boosting": {f"cv_{f}": boost for f in (1, 2)},
@@ -103,6 +117,11 @@ class FinalTuningReport(unittest.TestCase):
         self.assertEqual(len(s7), 1)                               # once, though scored in both parts
         self.assertIn("epochs 10", s7[0])
         self.assertNotIn("batch_size 16", section(out, 7))         # below the floor
+        self.assertNotIn("0.015", section(out, 5) + section(out, 7))   # the earlier-inputs search is not compared
+        s6 = [r for r in section(out, 6).splitlines() if r.startswith("| NLDAS surface | LSTM (superseded")]
+        self.assertEqual(sorted(r.split(" | ")[1] for r in s6),
+                         ["LSTM (superseded: daily_forcing, earlier inputs)", "LSTM (superseded: floor16)"])
+        self.assertIn("| 90 |", next(r for r in s6 if "daily_forcing" in r))
 
 
 class LearningCurveFigure(unittest.TestCase):

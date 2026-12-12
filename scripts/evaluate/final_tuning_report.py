@@ -81,6 +81,29 @@ def scored(part: Path, model: str) -> pd.DataFrame:
     return t
 
 
+def inputs(part: Path, model: str):
+    """(window groups, daily inputs) of a model as its part's train.py manifest records them; None without one."""
+    f = part / "manifest.json"
+    if not f.exists():
+        return None
+    cfg = json.loads(f.read_text()).get("models", {}).get(model) or {}
+    return tuple(cfg.get("groups", ())), tuple((cfg.get("params") or {}).get("day_inputs", ()))
+
+
+def superseded(run: Path, model: str) -> list:
+    """(dir, name, same inputs) for each superseded search of a model (<run>/superseded/<model>_<name>). Same inputs:
+    the same window groups and daily inputs as the current search (or either manifest missing); a search of earlier
+    inputs is another model, so its scores are not compared with the current search's."""
+    root, cur = run / "superseded", inputs(run / "parts" / model, model)
+    longer = [m for m in TUNED if m != model and m.startswith(model)]   # sequence_lstm_no_covariates is not sequence_lstm
+    out = []
+    for d in sorted(root.glob(f"{model}_*")) if root.exists() else []:
+        if d.is_dir() and not any(d.name.startswith(m) for m in longer):
+            old = inputs(d, model)
+            out.append((d, d.name.removeprefix(model + "_"), cur is None or old is None or old == cur))
+    return out
+
+
 def in_grid(t: pd.DataFrame, grid: dict) -> pd.DataFrame:
     """The rows of t whose every parameter takes a value of grid (a round's grid: parameter -> list of values)."""
     keep = np.ones(len(t), bool)
@@ -199,15 +222,14 @@ def main():
             "Best inner MSE at each batch size with the other parameters re-tuned, over the combinations of the "
             "other parameters scored at every batch size; gap to the best batch size. \"Top 10\": how many of the "
             "model's 10 best settings use that batch size. Median fit seconds: the 3 inner fits of one combination "
-            "(newly fitted combinations only). The LSTMs' batch size may not be extended below 64; "
-            "the L4 root zone LSTM's search before that floor (batch 16 allowed) is shown as \"floor 16 (superseded)\".",
+            "(newly fitted combinations only). The LSTMs' batch size may not be extended below 64. A superseded "
+            "search of the same inputs is shown as \"(superseded: <name>)\" (floor16: the L4 root zone search before "
+            "that floor, batch 16 allowed); searches of earlier inputs are left out (§6).",
             ""]
     rows = []
     for k, (lab, run, _) in runs.items():
         sources = [(m, run / "parts" / m, "") for m in NEURAL]
-        old = run / "superseded" / "sequence_lstm_floor16"
-        if old.exists():
-            sources.append(("sequence_lstm", old, " (floor 16, superseded)"))
+        sources += [(m, d, f" (superseded: {name})") for m in NEURAL for d, name, same in superseded(run, m) if same]
         for m, part, tag in sources:
             t = scored(part, m)
             if t.empty or "batch_size" not in t:
@@ -234,8 +256,10 @@ def main():
     # 6. time
     out += ["## 6. Wall time", "",
             "Sum of each model's round wall times (start to end; models of a job ran in parallel and shared its "
-            "node); * where a round spans a GPU stop (lost or idle time included). CPU job: one ckpt-all node, 40 CPUs, 13 per dataset; GPU job: 8 RTX 6000s, workers per "
-            "dataset in docs/tuning_execution_plan.md §10.7.", ""]
+            "node); * where a round spans a GPU stop (lost or idle time included). CPU job: one ckpt-all node, 40 CPUs, "
+            "13 per dataset; GPU jobs on RTX 6000s, workers per dataset in docs/tuning_execution_plan.md §10. "
+            "Superseded searches are listed with their own time; \"earlier inputs\" marks a search of the model "
+            "before its inputs changed.", ""]
     rows = []
     for k, (lab, run, _) in runs.items():
         ge = man[k]["grid_edges"]["models"]
@@ -251,18 +275,25 @@ def main():
             rows.append({"dataset": lab, "model": LABEL[m], "rounds": len(st["rounds"]),
                          "wall min": f"{mins:.0f}" + ("*" if star else ""),
                          "device": st.get("device") or "cpu"})
-        old = run / "superseded" / "sequence_lstm_floor16" / "rounds.json"
-        if old.exists():
-            st = json.loads(old.read_text())
-            mins = sum((pd.Timestamp(r["finished"]) - pd.Timestamp(r["started"])).total_seconds() / 60
-                       for r in st["rounds"] if r.get("finished"))
-            rows.append({"dataset": lab, "model": "LSTM (floor 16, superseded)", "rounds": len(st["rounds"]),
-                         "wall min": f"{mins:.0f}*", "device": st.get("device") or "cpu"})
-    out += [table(rows), "The L4 root zone LSTM was re-selected under the batch floor from the scores of its superseded "
-            "search (all reused), so its own rounds took about a minute; its compute is in the superseded row.", ""]
+        for m in TUNED:
+            for d, name, same in superseded(run, m):
+                if not (d / "rounds.json").exists():
+                    continue
+                st = json.loads((d / "rounds.json").read_text())
+                mins, star = 0.0, False
+                for r in st["rounds"]:
+                    if r.get("finished"):
+                        t0, t1 = pd.Timestamp(r["started"]), pd.Timestamp(r["finished"])
+                        mins += (t1 - t0).total_seconds() / 60
+                        star |= any(t0 < s < t1 for s in STOPS)
+                rows.append({"dataset": lab, "model": f"{LABEL[m]} (superseded: {name}"
+                                                      + ("" if same else ", earlier inputs") + ")",
+                             "rounds": len(st["rounds"]), "wall min": f"{mins:.0f}" + ("*" if star else ""),
+                             "device": st.get("device") or "cpu"})
+    out += [table(rows)]
     # 7. settings scored outside the final grid
     out += ["## 7. Better settings scored outside the final grid", "",
-            "Settings that were scored (in the final search, or in the superseded L4 root zone LSTM search), satisfy "
+            "Settings that were scored (in the final search, or in a superseded search of the same inputs), satisfy "
             "the batch floor, and score better than the final setting, but are not in the final grid because the "
             "widening path that added them is not the final search's. The rule picks the best setting of the final "
             "grid; these are listed for the review, not used.", ""]
@@ -273,7 +304,7 @@ def main():
             if not st:
                 continue
             final = st["rounds"][-1]["best_inner_mse"]
-            parts = [run / "parts" / m] + ([run / "superseded" / "sequence_lstm_floor16"] if m == "sequence_lstm" else [])
+            parts = [run / "parts" / m] + [d for d, _, same in superseded(run, m) if same]
             t = pd.concat([scored(pt, m) for pt in parts if pt.exists()], ignore_index=True)
             if t.empty:
                 continue
@@ -293,6 +324,9 @@ def main():
             "and a round gains more than 0.5%, at most 6 rounds; both boosting models from the same grid; the LSTMs' "
             "batch size not extended below 64 (an earlier floor of 16 was superseded after the batch-size analysis), the "
             "same rule for both LSTMs; the MLP's batch size has no floor (batch 4 on L4 surface); no seed check.",
+            "- Inputs: the LSTM takes boosting's window inputs and the product's daily series, without daily rain or "
+            "PET series. Its final search was rerun after those series were removed (on 4 RTX 6000s, no stops); the "
+            "searches of the earlier inputs stay under superseded/ and appear only in §6.",
             "- Compute: CPU models on one Klone ckpt-all node (40 CPUs); LSTMs on the ml4ml group's 8 RTX 6000s. The "
             "first GPU job hit its memory limit (joblib's memmaps in /dev/shm) and lost the L4 surface and NLDAS "
             "LSTM rounds in progress; it was relaunched with memmapping off, a score log that saves every "

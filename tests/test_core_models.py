@@ -186,17 +186,19 @@ class Sequence(unittest.TestCase):
         """The LSTM ablation configs (config/models/sequence_lstm_*.json) differ from sequence_lstm only in their
         inputs: no covariates = the window groups of boosting_no_covariates and the product's daily series only;
         no daily forcing = every window group, product series only; daily forcing only = product window groups
-        and every daily series. Other params are sequence_lstm's. Without daily rain/PET inputs the model trains
-        on a day table that has no forcing columns."""
+        and every daily series (product, rain and PET). sequence_lstm itself takes the product series only, the
+        same inputs as no daily forcing. Other params are sequence_lstm's. Without daily rain/PET inputs the model
+        trains on a day table that has no forcing columns."""
         import json
         from pathlib import Path
         cfgdir = Path(__file__).resolve().parents[1] / "config" / "models"
         load = lambda n: json.loads((cfgdir / f"{n}.json").read_text())
         base, nocov = load("sequence_lstm"), load("boosting_no_covariates")
         prod_day = ["product_s", "product_ds"]
+        self.assertEqual(base["params"]["day_inputs"], prod_day)
         want = {"sequence_lstm_no_covariates": (nocov["groups"], prod_day),
                 "sequence_lstm_no_daily_forcing": (base["groups"], prod_day),
-                "sequence_lstm_daily_forcing_only": (nocov["groups"], base["params"]["day_inputs"])}
+                "sequence_lstm_daily_forcing_only": (nocov["groups"], list(N.DAY_INPUTS))}
         for name, (groups, day) in want.items():
             c = load(name)
             self.assertEqual((c["family"], c["groups"], c["params"]["day_inputs"]), ("sequence", groups, day), name)

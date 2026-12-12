@@ -5,7 +5,8 @@
 #   JOB=cpu: references, boosting, boosting_no_covariates, parametric_end_to_end (the datasets at once, CORES
 #            split evenly between them), then the end-to-end MLP's learning curves (CV folds)
 #   JOB=gpu: sequence_lstm and sequence_lstm_no_covariates on every visible GPU (the datasets at once, CORES split
-#            evenly), then the LSTM's learning curves
+#            evenly), then the LSTM's learning curves. GPU_MODELS limits the models (e.g. GPU_MODELS=sequence_lstm:
+#            tune_final.py splits its cores over the models it is given, finished ones included)
 # Rerunning (or a requeue after preemption) resumes: finished models are skipped, interrupted ones continue from
 # their score logs (tune_final.py). DATASETS (default: all three) limits a rerun, e.g. DATASETS=nldas_surface: its
 # models then get all CORES. DATASET_CORES overrides the even split per dataset, e.g.
@@ -55,7 +56,7 @@ MEMPID=$!
 rsync -a --delete --exclude .pixi/ "$TUNE_BASE/repo/" "$LOCAL/repo/" && cd "$LOCAL/repo" || exit 1
 if [ "$JOB" = gpu ]; then
     ENV=cuda
-    ARGS=(--models sequence_lstm sequence_lstm_no_covariates --device cuda)
+    ARGS=(--models ${GPU_MODELS:-sequence_lstm sequence_lstm_no_covariates} --device cuda)
     CURVES=(--models sequence_lstm --device cuda)
 else
     ENV=default

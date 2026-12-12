@@ -1,6 +1,6 @@
 {
   "family": "sequence",
-  "description": "LSTM ablation: all window inputs of sequence_lstm, but no daily CHIRPS rain or PET series (the window-level rain and PET summaries stay).",
+  "description": "LSTM ablation: all window inputs of sequence_lstm, but no daily CHIRPS rain or PET series (the window-level rain and PET summaries stay). It has the same inputs as sequence_lstm; kept for the earlier ablation runs.",
   "ablation_of": "sequence_lstm",
   "groups": [
     "product",
