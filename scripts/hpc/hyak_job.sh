@@ -9,11 +9,11 @@
 # Steps, in order (each skips verified work, so a preempted or re-submitted job resumes):
 #   stage-ismn    raw ISMN ZIPs from Kopah, SHA-256 checked, unpacked into one archive   -c 2 --mem=8G -t 3:00:00
 #   fetch-chirps  CHIRPS: restore the Kopah mirror, download missing years, mirror back  -c 2 --mem=4G -t 5:00:00
-#   prepare       drydown-q prepare; without CHIRPS and MODIS it stops after its ISMN    -c 16 --mem=64G -t 5:00:00
-#                 step, which writes the station table fetch-modis needs
+#   prepare       drydown-q prepare; without CHIRPS, MODIS and PET it stops after its    -c 16 --mem=64G -t 5:00:00
+#                 ISMN step, which writes the station table fetch-modis and fetch-pet need
 #   fetch-modis   MODIS at the station pixels from Earth Engine, mirrored to Kopah        -c 2 --mem=8G -t 1:00:00
 #   fetch-pet     gridMET reference ET at the station cells from Earth Engine, written    -c 4 --mem=32G -t 2:00:00
-#                 as drydown-q dPET files and mirrored to Kopah (PET_SOURCE=gridmet)
+#                 as drydown-q dPET files and mirrored to Kopah
 #   prepare       again, now with CHIRPS, MODIS and PET: the sensors and station_day tables
 #   analyze       drydown-q analyze --run $RUN (events, fits, covariates, filters, ...),  -c 32 --mem=128G -t 5:00:00
 #                 then publish-analyze
@@ -85,7 +85,6 @@ station_table() {
 }
 
 fetch_pet() {
-    [ "$PET_SOURCE" = gridmet ] || { echo "fetch-pet supports PET_SOURCE=gridmet only" >&2; exit 2; }
     pixi run python scripts/ingest/fetch_gridmet_pet.py --stations "$(station_table)" --out-dir "$PET_DIR" \
         --first-year "$CHIRPS_FIRST_YEAR" --last-year "$CHIRPS_LAST_YEAR" --project "$EE_PROJECT" --workers 24
     s5 sync "$PET_DIR/" "$PET_KOPAH/"
@@ -99,14 +98,11 @@ fetch_modis() {
 
 write_paths() {
     # drydown-q gets only complete inputs: CHIRPS and PET once every year is in their
-    # SHA256SUMS, MODIS once all three product files exist. With PET_SOURCE=none, dPET is
-    # unset: drydown-q (branch optional-dpet) leaves PET missing and bounds k with
-    # fitting.pet_default_mm_day.
+    # SHA256SUMS, MODIS once all three product files exist.
     local chirps=null modis=null dpet=null morgan=null years
     years=$((CHIRPS_LAST_YEAR - CHIRPS_FIRST_YEAR + 1))
     [ -f "$CHIRPS_DIR/SHA256SUMS" ] && [ "$(grep -c 'days_p05.nc$' "$CHIRPS_DIR/SHA256SUMS")" -eq "$years" ] && chirps=$CHIRPS_DIR
-    [ "$PET_SOURCE" != none ] && [ -f "$PET_DIR/SHA256SUMS" ] && \
-        [ "$(grep -c '_daily_pet.nc$' "$PET_DIR/SHA256SUMS")" -eq "$years" ] && dpet=$PET_DIR
+    [ -f "$PET_DIR/SHA256SUMS" ] && [ "$(grep -c '_daily_pet.nc$' "$PET_DIR/SHA256SUMS")" -eq "$years" ] && dpet=$PET_DIR
     [ "$(ls "$MODIS_DIR"/*__*.parquet 2>/dev/null | wc -l)" -eq 3 ] && modis=$MODIS_DIR
     [ -d "$MORGAN_REPO_DIR/data" ] && morgan=$MORGAN_REPO_DIR
     mkdir -p "$DRYDOWN_Q_OUTPUTS"
