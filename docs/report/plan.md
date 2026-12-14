@@ -1,7 +1,7 @@
 # Report and presentation plan
 
 Status: 2026-12-10. For the team and the agents working on the project. The report draft is in
-[report.tex](report.tex) (build: `pixi run -e report report`, see [README.md](README.md)) and the talk outline in [slides_outline.md](slides_outline.md).
+[report.tex](report.tex) (build: `pixi run -e report report`, see [README.md](README.md)).
 
 ## Decisions so far (user, 2026-12-10)
 

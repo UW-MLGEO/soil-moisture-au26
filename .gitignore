@@ -47,9 +47,6 @@ output/
 .vscode/
 test/
 
-# Slide-deck build dependencies (npm ci in docs/report/slides)
-docs/report/slides/node_modules/
-
 # Local only: publisher PDFs of papers (copyrighted; the repo is public) and working notes kept out of the repo
 docs/literature/pdfs/
 docs/project_outline.md

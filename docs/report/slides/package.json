@@ -1,9 +1,0 @@
-{
-  "name": "soil-moisture-au26-slides",
-  "private": true,
-  "description": "Builds the final-talk deck (output/slides/final_talk.pptx) from build_deck.js; run via `pixi run -e report slides`.",
-  "dependencies": {
-    "pptxgenjs": "3.12.0",
-    "jszip": "3.10.2"
-  }
-}

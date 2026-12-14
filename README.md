@@ -29,7 +29,7 @@ Drydown detection and fitting use [drydown-q](https://github.com/bbuchovecky/dry
 | `src/sm_drydown/` | the package: `ingest` (downloads and point reads), `prepare` (windows, inputs), `models`, `evaluate`, `utils` |
 | `scripts/` | command-line entry points, one per step; each docstring gives its usage, inputs and outputs |
 | `config/` | protocol parameters (`drydown_correction.json`), frozen station split (`split_assignment.csv`), window inputs (`features.json`), model configurations (`models/`), data provenance, Hyak settings (`hyak.env`) |
-| `docs/` | [report and slides](docs/report/), generated result tables, the tuning run record ([tuning_execution_plan.md](docs/tuning_execution_plan.md)), [literature](docs/literature/), [course deliverables](docs/course/) |
+| `docs/` | [report](docs/report/), generated result tables, the tuning run record ([tuning_execution_plan.md](docs/tuning_execution_plan.md)), [literature](docs/literature/), [course deliverables](docs/course/) |
 | `tests/` | unit tests and the smoke test |
 | `output/` | git-ignored data and results (`SM_DRYDOWN_DATA` overrides the location) |
 
@@ -141,6 +141,12 @@ pixi run python scripts/evaluate/station_map.py --out $F/paper/F1_stations.png
 pixi run python scripts/evaluate/model_diagrams.py --out-dir $F
 pixi run python scripts/evaluate/learning_curve_figure.py --out $F/paper/learning_curves.png
 pixi run python scripts/evaluate/test_skill_figure.py --out $F/paper/test_skill_groups.png
+pixi run python scripts/evaluate/example_drydowns.py --out $F/example_drydowns.png   # slides: example test windows
+pixi run python scripts/evaluate/example_drydowns.py --failures --out $F/example_drydowns_failures.png   # slides: high-RMSE corrections
+pixi run python scripts/evaluate/covariate_figures.py --out-dir $F            # slides: RQ3 covariate gain + importance
+pixi run python scripts/evaluate/split_figures.py --out-dir $F                 # slides: train/test climate + season mix, stations per cell
+pixi run python scripts/evaluate/tau_aridity_figure.py --out $F/test_tau_aridity.png      # slides: test drydown timescale by aridity
+pixi run python scripts/evaluate/test_tau_table.py                              # report: drydown timescale before/after correction, test regions (Table tab:testtau)
 pixi run python scripts/benchmark/lstm/compute_table.py > docs/compute_table.md   # timings from scripts/benchmark/lstm/ on Klone
 ```
 

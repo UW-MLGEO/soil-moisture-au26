@@ -124,6 +124,10 @@ Boosting leaves it less short. The LSTM overshoots on NLDAS, matches the probe's
 short in the root zone, in valid fits and over all converged fits alike. The physics-constrained model is close
 for L4 surface but 10--13 days too slow for NLDAS and the root zone, so its curves decline too slowly
 although their RMSE skill is positive, and the pooled climatology's root-zone curve is nearly flat.
+As a share of the probe's drydown timescale, the LSTM turns a 32\% shortfall into a 22\% overshoot for
+NLDAS, removes the 36\% shortfall for L4 surface and narrows the root-zone shortfall from 16\% to 11\%
+(Table~\ref{tab:testtau}).
+
 
 \noindent\textbf{Cross-validation on the development stations agrees.} There each cell is scored by
 models trained without its 300~km block, over 604, 626 and 507 cells across the contiguous United
@@ -179,6 +183,32 @@ LSTM & \textbf{0.142} {\footnotesize[0.093, 0.194]} & 2.1 & \textbf{0.330} {\foo
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Drydown timescale error in the held-out test regions before and after the LSTM correction
+(uncorrected $\rightarrow$ LSTM): the series' drydown timescale minus the probe's, in days and as a
+percentage of the probe's timescale; negative means the series dries faster than the probe. Median: the
+cell-equal median of the difference divided by the cell-equal median of the probe's timescale; mean: the
+same with cell means. Windows with valid fits of both the probe and the series (114, 114 and 86 cells).}\label{tab:testtau}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Product & Median difference (days / \%) & Mean difference (days / \%) \\
+\midrule
+NLDAS-2 Noah surface & $-3.1$ / $-32$\% $\rightarrow$ $+2.1$ / $+22$\% & $-6.0$ / $-38$\% $\rightarrow$ $+5.7$ / $+37$\% \\
+SMAP L4 surface & $-3.5$ / $-36$\% $\rightarrow$ $+0.1$ / $+1$\% & $-7.6$ / $-51$\% $\rightarrow$ $+0.6$ / $+4$\% \\
+SMAP L4 root zone & $-2.5$ / $-16$\% $\rightarrow$ $-1.6$ / $-11$\% & $-6.1$ / $-24$\% $\rightarrow$ $-3.1$ / $-12$\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% \begin{draftnote}
+% Source: \path{output/reports/2015-2025/test_tau_percent.csv} (\path{scripts/evaluate/test_tau_table.py}),
+% which also has boosting and 95\% intervals (cells; 300 km blocks). Median percentages with cell intervals,
+% uncorrected / LSTM: NLDAS $-32$ [$-41$, $-27$] / $+22$ [16, 35]; L4 surface $-36$ [$-46$, $-29$] / $+1$
+% [$-6$, 6]; root zone $-16$ [$-23$, $-8$] / $-11$ [$-15$, $-5$]. Boosting: $-7$, $-22$, $-14$\% (median).
+% The days equal the $\tau$ error column of Table tab:test.
+% \end{draftnote}
 
 \begin{figure}[htbp]
 \centering

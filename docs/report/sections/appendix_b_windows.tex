@@ -110,3 +110,45 @@ L4 root zone & Probe-guided & 0.037 & $-0.408$ & 0.090 & 0.568 \\
   on it; the worst-case shortfall is meant to balance this. No rain gauge tested which rain source better
   matches the rain at the probe.
 \end{itemize}
+
+\subsection{Training and test windows}\label{app:split}
+
+The final models are trained on every CHIRPS window at the development stations and scored on every
+window in the three test regions (Table~\ref{tab:splitcounts}). Most cells hold one station (1.08--1.32
+stations per cell on average). Compared with the development stations, the test regions hold more humid
+(69--72\% of windows against 52--54\%), arid (6--7\% against 2\%) and winter (10--17\% against
+3--9\%) windows and fewer dry subhumid and semi-arid ones (Figure~\ref{fig:splitmix}).
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Training (development stations) and test (held-out regions) windows of the final models. Each
+product cell is weighted equally: in training each window has weight 1/(windows in its cell), and every
+score is cell-equal, so a cell with many stations or windows counts as much as a cell with one station.}\label{tab:splitcounts}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{NLDAS surface} & \multicolumn{2}{c}{L4 surface} & \multicolumn{2}{c}{L4 root zone} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+ & Train & Test & Train & Test & Train & Test \\
+\midrule
+Drydown windows & 26,646 & 6,817 & 22,614 & 6,124 & 11,213 & 3,513 \\
+Unique stations / cells & 753 / 604 & 150 / 114 & 738 / 626 & 151 / 118 & 548 / 507 & 97 / 88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{../../output/reports/2015-2025/figures/split_climate_season.png}
+  {\includegraphics[width=\linewidth]{../../output/reports/2015-2025/figures/split_climate_season.png}}
+  {\placeholderfig{Train/test composition (\path{scripts/evaluate/split_figures.py})}}
+\caption{Share of the training and test windows of each product by UNEP aridity class of the station's
+1991--2020 TerraClimate P/PET (left) and by season of day 0 (right). Shares count windows, not
+cells.}\label{fig:splitmix}
+\end{figure}
+
+% \begin{draftnote}
+% Source: \path{output/reports/2015-2025/figures/split_counts.csv} and \path{split_climate_season.png}
+% (\path{scripts/evaluate/split_figures.py}, from the final_test runs' folds.csv; counts match their
+% manifests). No cell holds both training and test stations.
+% \end{draftnote}

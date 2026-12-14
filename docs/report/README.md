@@ -1,8 +1,8 @@
 # Final report
 
 `report.tex` is the MLGEO final-project report, written in the AGU journal LaTeX template.
-`references.bib` holds its references. `plan.md` and `slides_outline.md` are planning notes for the
-report and the talk; they are not part of the PDF.
+`references.bib` holds its references. `plan.md` holds planning notes for the
+report and the talk; it is not part of the PDF.
 
 `report.tex` holds the preamble, title block and bibliography. It pulls in each section from its own
 file in `sections/` with `\input`, in this order:
@@ -76,29 +76,3 @@ citations.
 `references.bib` was generated on 2026-12-10 from doi.org metadata (Crossref and DataCite) for each
 DOI. Keys were renamed and `url` fields dropped. Acronyms and proper nouns in titles are braced so that
 the style keeps their capitals.
-
-## Slides
-
-The final-talk deck is generated, not hand-edited: `docs/report/slides/build_deck.js` builds
-`output/slides/final_talk.pptx` (16:9, for import into Google Slides) from the plan in
-`docs/report/slides_outline.md`.
-
-    pixi run -e report slides
-
-The task installs the pinned builder (`pptxgenjs`, `jszip`; `docs/report/slides/package.json` and
-`package-lock.json`, Node.js from the `report` environment) and writes the deck. It reads the report
-figures and the RQ1 spread table (`tables/T9_within_between.csv`) from the git-ignored `output/reports/`
-folders; anything missing becomes a dashed TBD box. Unsettled results (RQ2, RQ3, test regions, failure
-case, compute) are TBD boxes until confirmed. Speaker notes carry the spoken points. Formatting follows Google
-Slides' default Simple Light theme: 10 × 5.625 in, Arial, Google's layout names and placeholder
-positions, and the Simple Light colours in the theme; content titles are 24 pt instead of 28 pt
-because each is a one-sentence claim. Keynote does not
-render the deck's native charts; PowerPoint and Google Slides do.
-
-The first content slide shows Araki et al. (2025), Fig. 1
-([doi:10.1029/2024GL111403](https://doi.org/10.1029/2024GL111403)), cited on the slide. The article is
-CC BY-NC-ND, so the figure is shown whole and unmodified. The tracked image
-`docs/report/slides/assets/araki2025_fig1.png` is the figure's own bounding box on page 2 of the
-published PDF, rendered at 300 dpi:
-
-    pixi exec --spec pymupdf python -c "import pymupdf,sys; pymupdf.open(sys.argv[1])[1].get_pixmap(dpi=300, clip=pymupdf.Rect(175,91,562,464)).save(sys.argv[2])" <Araki-2025.pdf> docs/report/slides/assets/araki2025_fig1.png
