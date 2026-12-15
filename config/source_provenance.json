@@ -222,7 +222,8 @@
         "datacite_rights_list": [],
         "cmr_use_constraints": null,
         "status": "policy_default; no additional restriction found in the checked collection metadata"
-      }
+      },
+      "used_for": "Extract for the November 2026 AI-ready dataset (docs/course/ai_ready_dataset.md). The drydown-correction models use modis_earth_engine instead."
     },
     "modis_lai": {
       "provider": "NASA LP DAAC; NASA Terra/Aqua MODIS",
@@ -271,6 +272,95 @@
           }
         },
         "status": "policy_default; no additional restriction found in the checked collection metadata"
+      },
+      "used_for": "Extract for the November 2026 AI-ready dataset (docs/course/ai_ready_dataset.md). The drydown-correction models use modis_earth_engine instead."
+    },
+    "modis_earth_engine": {
+      "provider": "NASA LP DAAC; NASA Terra/Aqua MODIS, served by Google Earth Engine",
+      "version": "Collection 6.1 / 061",
+      "used_for": "Vegetation covariates of the drydown-correction models (the report's data-sources table)",
+      "selection": {
+        "script": "scripts/ingest/fetch_modis_ee.py",
+        "module": "src/sm_drydown/ingest/modis.py",
+        "sampling": "MODIS pixel containing each ISMN station, native sinusoidal grid"
+      },
+      "retrieval_record": "modis_ee_summary.json, written by the fetch script next to the download (retrieval time, file SHA-256, row counts)",
+      "products": {
+        "MOD15A2H.061": {
+          "product": "MODIS/Terra Leaf Area Index/FPAR 8-Day L4 Global 500m SIN Grid V061",
+          "earth_engine_collection": "MODIS/061/MOD15A2H",
+          "band": "Lai_500m",
+          "model_input": "lai_m2m2",
+          "retrieved_on": "2026-11-13",
+          "citation": {
+            "doi": "10.5067/modis/mod15a2h.061",
+            "authors": [
+              "Myneni,  Ranga",
+              "Knyazikhin,  Yuri",
+              "Park,  Taejin"
+            ],
+            "year": 2021
+          },
+          "doi_metadata": {
+            "url": "https://api.datacite.org/dois/10.5067/MODIS/MOD15A2H.061",
+            "retrieved_at": "2026-12-14T23:00:43.104783+00:00",
+            "sha256": "3cfd14a4df9e2bf6b88acae2018aeb63d64becaed1218ba7d102475bf2acc618"
+          },
+          "datacite_rights_list": []
+        },
+        "MCD12Q1.061": {
+          "product": "MODIS/Terra+Aqua Land Cover Type Yearly L3 Global 500m SIN Grid V061",
+          "earth_engine_collection": "MODIS/061/MCD12Q1",
+          "band": "LC_Type1",
+          "model_input": "igbp_class",
+          "retrieved_on": null,
+          "citation": {
+            "doi": "10.5067/modis/mcd12q1.061",
+            "authors": [
+              "Friedl,  Mark",
+              "Sulla-Menashe,  Damien"
+            ],
+            "year": 2022
+          },
+          "doi_metadata": {
+            "url": "https://api.datacite.org/dois/10.5067/MODIS/MCD12Q1.061",
+            "retrieved_at": "2026-12-14T23:00:43.790053+00:00",
+            "sha256": "2219b67831051db75d228f968d3a7ae1e8d388b598d2d3925e17542d8197346a"
+          },
+          "datacite_rights_list": []
+        },
+        "MOD44B.061": {
+          "product": "MODIS/Terra Vegetation Continuous Fields Yearly L3 Global 250m SIN Grid V061",
+          "earth_engine_collection": "MODIS/061/MOD44B",
+          "band": "Percent_Tree_Cover",
+          "model_input": "tree_cover_pct",
+          "retrieved_on": null,
+          "citation": {
+            "doi": "10.5067/modis/mod44b.061",
+            "authors": [
+              "DiMiceli,  Charlene",
+              "Sohlberg,  Robert",
+              "Townshend,  John"
+            ],
+            "year": 2022
+          },
+          "doi_metadata": {
+            "url": "https://api.datacite.org/dois/10.5067/MODIS/MOD44B.061",
+            "retrieved_at": "2026-12-14T23:00:44.509593+00:00",
+            "sha256": "a0bf1febfe0247169bf584cf436458da03c0dbfa51436550382c00eed3ae9a34"
+          },
+          "datacite_rights_list": []
+        }
+      },
+      "rights": {
+        "declaration": "NASA-led-mission default CC0 absent a product-specific restriction",
+        "spdx_id": "CC0-1.0",
+        "basis": "NASA mission-data policy default; DataCite rights list is empty, not an independent CC0 registration",
+        "policy": {
+          "url": "https://science.data.nasa.gov/about/license",
+          "retrieved_at": "2026-11-05T06:04:09.560013+00:00",
+          "sha256": "e68b7aab89b73225ca839ec027d3ca1b11c7059779a873081ad14f1c719a367b"
+        }
       }
     },
     "morgan_2025": {
