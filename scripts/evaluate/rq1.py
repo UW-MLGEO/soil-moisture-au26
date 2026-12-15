@@ -267,7 +267,7 @@ def counts(table: pd.DataFrame) -> dict:
 def _finish(fig, out: Path, rect, **pad):
     fig.tight_layout(rect=rect, **pad)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150, facecolor=M.SURFACE)
+    fig.savefig(out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
 
 
@@ -317,7 +317,7 @@ def fig_curves(curves: pd.DataFrame, out: Path, paper: bool = False):
     fig.text(0.01, 0.01, note, color=M.MUTED, fontsize=8, va="bottom", wrap=True)
     fig.tight_layout(rect=(0, 0.05, 1, 0.96), h_pad=1.6)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150, facecolor=M.SURFACE)
+    fig.savefig(out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
 
 
@@ -371,7 +371,7 @@ def fig_differences(t2: pd.DataFrame, out: Path, paper: bool = False):
     fig.text(0.01, 0.01, note, color=M.MUTED, fontsize=8, va="bottom", wrap=True)
     fig.tight_layout(rect=(0, 0.09, 1, 0.94), w_pad=1.2)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150, facecolor=M.SURFACE)
+    fig.savefig(out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
 
 

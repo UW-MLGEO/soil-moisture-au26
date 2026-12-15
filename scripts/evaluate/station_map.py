@@ -59,7 +59,7 @@ def main():
     ax.legend(loc="lower left", frameon=False, fontsize=8.5, labelcolor=M.INK2, handletextpad=0.3)
     fig.tight_layout()
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.out, dpi=200, facecolor=M.SURFACE)
+    fig.savefig(a.out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
     print(f"wrote {a.out} ({len(cv)} CV, {len(test)} test, {len(buf)} buffer stations)")
 

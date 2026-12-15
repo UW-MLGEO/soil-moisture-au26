@@ -160,7 +160,7 @@ def main():
         raise ValueError("a cell holds both train and test stations")
     a.out_dir.mkdir(parents=True, exist_ok=True)
     for name, fig in (("split_climate_season.png", composition_figure(w)), ("stations_per_cell.png", stations_figure(w))):
-        fig.savefig(a.out_dir / name, dpi=200, facecolor=M.SURFACE)
+        fig.savefig(a.out_dir / name, dpi=300, facecolor=M.SURFACE)
         print(f"wrote {a.out_dir / name}")
     rows = []
     for (lab, s), g in w.groupby(["dataset", "set"], sort=False):

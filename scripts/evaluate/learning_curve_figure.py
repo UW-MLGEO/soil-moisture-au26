@@ -88,7 +88,7 @@ def main():
     curves = {lab: pd.read_csv(a.models_dir / d / "learning_curves.csv") for lab, d in DATASETS}
     fig = figure(curves)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.out, dpi=200, facecolor=M.SURFACE)
+    fig.savefig(a.out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
     print(f"wrote {a.out}")
 

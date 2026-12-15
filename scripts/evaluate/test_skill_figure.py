@@ -113,7 +113,7 @@ def main():
     data = {lab: rows(pd.read_csv(a.models_dir / d / "metrics.csv")) for lab, d in DATASETS}
     fig = figure(data)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.out, dpi=250, facecolor=M.SURFACE)
+    fig.savefig(a.out, dpi=300, facecolor=M.SURFACE)
     plt.close(fig)
     print(f"wrote {a.out}")
 
