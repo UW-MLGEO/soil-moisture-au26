@@ -22,35 +22,35 @@
 % \end{draftnote}
 
 \noindent\textbf{Approach.} For each window, $\tau$ (Eq.~\ref{eq:tau}) and $q$ (Eq.~\ref{eq:q}) are fitted separately to the probe and the
-product; we report valid fits ($R^2 \geq 0.7$) and note where all converged fits differ. To see whether
+product. We report valid fits ($R^2 \geq 0.7$) and note where all converged fits differ. To see whether
 the products' errors depend on climate and season, we summarize the fits over all windows and within
-groups: the UNEP aridity class of the station's TerraClimate P/PET (humid $\geq 0.65$, dry subhumid
-0.5--0.65, semi-arid 0.2--0.5, arid $< 0.2$) and the season of day 0. Each summary is a cell-equal median
+groups binning by aridity class of the station's TerraClimate P/PET (humid $\geq 0.65$, dry subhumid
+0.5--0.65, semi-arid 0.2--0.5, arid $< 0.2$) and by the season of day 0. Each summary is a cell-equal median
 (the median over cells of each cell's median) with a 95\% interval from resampling cells and 300~km
 blocks, and Kruskal--Wallis tests compare cell medians across classes. Spread within stations is the median over
 stations of each station's interquartile range (IQR), and spread between stations is the IQR of station
 medians, for stations with at least 5 windows.
 
 \noindent\textbf{The products decay faster than the probes.} Each product's $\tau$ is shorter than its
-probe's, by 3.3, 4.6 and 3.2 days for the NLDAS surface, L4 surface and L4 root-zone pairings (every
-95\% interval above 2 days), and it is shorter at most stations. The gap opens early: the product's
+probe's, by 3.3, 4.6 and 3.2 days for the NLDAS surface, L4 surface and L4 root-zone pairings, and it is shorter at most stations. The gap largely opens in the first few days. The product's
 decline starts faster, and its drying rate matches the probe's only from day 3 on.
 
 \noindent\textbf{$\tau$ varies more within stations than between them.} For the probe's $\tau$ and for
-the product--probe difference alike, the within-station IQR is 1.4--1.7 times the between-station IQR
-(for the NLDAS probe, 13.0 against 8.6 days). A correction therefore needs window-level inputs, not only a fixed adjustment per station.
+the product--probe difference, the within-station IQR is 1.4--1.7 times the between-station IQR
+(for the NLDAS probe, 13.0 against 8.6 days). This discrepancy indicates that the correction needs window-level inputs,
+not only a fixed adjustment per station.
 
 \noindent\textbf{Probe $\tau$ increases from humid to drier classes, but L4's does not}
-(Figure~\ref{fig:groups}a). L4's shortfall therefore grows toward drier classes, at the surface from
+(Figure~\ref{fig:groups}a). L4's error grows toward drier classes, at the surface from
 about 3 days in the humid class to 5--7 days, and in the root zone from under 1 day to 4--12 days
-($p < 0.001$). NLDAS $\tau$ lengthens with the probe's, so its shortfall stays at 3--4 days in every
+($p < 0.001$). NLDAS $\tau$ lengthens with the probe's, so its error stays at 3--4 days in every
 class ($p = 0.42$).
 
 \noindent\textbf{$q$ is seasonal in both series} (Figure~\ref{fig:groups}b). In the probe and the
-product alike it is high in winter (7--12) and low in summer (1.4--2.6). In Eq.~\ref{eq:q}, $q = 1$ gives the
+product, it is high in winter (7--12) and low in summer (1.4--2.6). In Eq.~\ref{eq:q}, $q = 1$ gives the
 exponential decay of Eq.~\ref{eq:tau}, and a larger $q$ makes the loss rate fall more steeply as
 moisture declines. Winter drydowns therefore drop quickly and then nearly level off, while summer
-drydowns are close to exponential. The product's $q$ is usually slightly above the probe's; the gap
+drydowns are close to exponential. In paired windows, the product's $q$ is usually slightly above the probe's, and the gap
 is large only for L4 surface in winter.
 
 \noindent\textbf{A fixed correction per site would remove less than half of the error.} As a best case
@@ -71,7 +71,7 @@ $\ds$ error. The rest of the error varies within stations, as $\tau$ does.
   {\includegraphics[width=0.8\linewidth]{\rqonefigs/F7_aridity_season.png}}
   {\placeholderfig{\tbd: RQ1 figure (\texttt{rq1.py})}}
 \caption{Probe (open markers, dashed lines) and product (filled markers, solid lines) drydown shape on
-the CHIRPS windows (development stations, valid fits). (a) $\tau$ by UNEP aridity class, wet to dry;
+the CHIRPS windows (development stations, valid fits). (a) $\tau$ by aridity class, wet to dry.
 (b) $q$ by season of day 0. Dots are cell-equal medians and bars 95\% cell-bootstrap intervals. Each
 series uses its own valid fits, so the gap between them need not equal the paired differences in the
 text.}\label{fig:groups}
@@ -86,11 +86,10 @@ text.}\label{fig:groups}
 % here only as a record.
 % \end{draftnote}
 
-\noindent\textbf{Approach.} The test regions are scored after every choice is frozen, by the final
-models refit on all development stations (\S\ref{sec:models}). We scored them a second time after one
-change: the first final LSTM also read daily rain and reference ET, which boosting does not see, so we
-re-tuned it on boosting's inputs for a fair comparison (\ref{app:explored}). The other models'
-test predictions are identical in both passes. Scoring covers 114, 118 and 88 cells (6,817, 6,124
+\noindent\textbf{Approach.} The test regions are scored by the final
+models refit on all development stations (\S\ref{sec:models}). We scored them a second time after allowing the first final LSTM to
+read daily rain and reference ET, which boosting does not see, so we re-tuned it on boosting's inputs for a fair comparison
+(\ref{app:explored}). The other models' test predictions are identical in both passes. Scoring covers 114, 118 and 88 cells (6,817, 6,124
 and 3,513 windows) for the NLDAS surface, L4 surface and L4 root-zone pairings. Skill is cell-equal and
 pooled over the three regions, with 95\% intervals from resampling the 300~km blocks of the CV grid (31,
 32 and 26 blocks); these are wider than intervals from resampling cells because neighbouring cells share
@@ -118,8 +117,7 @@ the humid and dry subhumid classes to the semi-arid class, turns negative in the
 lowest in summer. In the root zone it is small in the humid class and in winter and largest in the
 semi-arid class. L4 surface is corrected in every group, least in winter.
 
-\noindent\textbf{The learned corrections move the drydown timescale toward the probe's, but not onto
-it} (Table~\ref{tab:test}). The uncorrected product's drydown timescale is 2.5--3.5 days too short.
+\noindent\textbf{The learned corrections move the drydown timescale toward the probe's} (Table~\ref{tab:test}). The uncorrected product's drydown timescale is 2.5--3.5 days too short.
 Boosting leaves it less short. The LSTM overshoots on NLDAS, matches the probe's on L4 surface and stays
 short in the root zone, in valid fits and over all converged fits alike. The physics-constrained model is close
 for L4 surface but 10--13 days too slow for NLDAS and the root zone, so its curves decline too slowly

@@ -9,7 +9,7 @@ one window at one station in one product layer: the daily probe and product seri
 $T$ (at most 30 days), with daily rain and reference ET and the static covariates. Surface layers (L4
 0--5~cm, NLDAS 0--10~cm) are paired with the mean of the station's shallowest sensors ($\leq 10.5$~cm),
 and the L4 root zone (0--100~cm) with the station's depth-weighted 0--1~m profile. The three layer
-pairings are separate datasets, each with its own models. ISMN distributes the probe records at hourly
+pairings are separate datasets, each with its own models. The ISMN probe records are at hourly
 steps, which we average to daily means. Both series share every mask (snow, frozen
 soil, ISMN quality flags, incomplete product days), and a window needs at least 80\% valid days. Each
 series is normalized with its own 1st and 99th percentiles over their common valid days,
@@ -32,7 +32,7 @@ Product & SMAP L4 SPL4SMGP v008 \cite{smapl4}: surface (0--5~cm), root zone (0--
 Product & NLDAS-2 Noah, NLDAS\_NOAH0125\_H v2.0 \cite{nldas2noah}: 0--10~cm & 0.125$^\circ$ ($\approx$12~km), hourly \\
 Rain & CHIRPS v2.0 \cite{funk2015} & 0.05$^\circ$ ($\approx$5~km), daily \\
 Reference ET & gridMET \cite{abatzoglou2013} & 1/24$^\circ$ ($\approx$4~km), daily \\
-Vegetation & MODIS LAI, tree cover and IGBP land cover, v6.1 (\tbd: cite) & 250--500~m \\
+Vegetation & MODIS v6.1: leaf area index \cite<LAI, MOD15A2H;>{mod15a2h}, tree cover \cite<MOD44B;>{mod44b} and IGBP land cover \cite<MCD12Q1;>{mcd12q1} & 250--500~m \\
 Soil texture & GLDAS sand, silt and clay \cite{reynolds2000,rodell2004} & 0.25$^\circ$ ($\approx$25~km) \\
 Aridity & TerraClimate 1991--2020 P/PET \cite{abatzoglou2018} & $\sim$4~km \\
 \bottomrule
@@ -41,10 +41,10 @@ Aridity & TerraClimate 1991--2020 P/PET \cite{abatzoglou2018} & $\sim$4~km \\
 
 \subsection{Drydown windows}\label{sec:windows}
 
-Day 0 is the day after at least 10~mm of CHIRPS rain, with less than 2~mm on day 0. A window ends before
-the next day with at least 2~mm, or after 30 days, and lasts at least 5 days. A correction applied
-without a probe must choose its windows without one, so we take rain from neither product. CHIRPS is
-only partly independent of their forcing. Its daily timing comes from satellite infrared cold-cloud
+Each drydown window starts (day 0) on the day after at least 10~mm of CHIRPS rain, provided day 0 itself has less than 2~mm. A window ends before
+the next day with at least 2~mm, or after 30 days, and lasts at least 5 days. 
+We did not want the windows to depend on the probe or soil moisture product, so we use precipitation from CHIRPS.
+CHIRPS is only partly independent of their forcing. Its daily timing comes from satellite infrared cold-cloud
 duration, with gauges (including GTS and GHCN-Daily) adjusting only its 5-day and monthly totals
 \cite{funk2015}. Both products take their daily totals from NOAA CPC gauge analyses: NLDAS-2 spreads
 the CPC daily analysis over hours with radar or satellite estimates \cite{nldas2forcing}, and over North
@@ -55,11 +55,9 @@ These windows include rain events missed by the products (\ref{app:regimes}).
 \subsection{Split and imbalance}\label{sec:split}
 
 Three test regions (Southwest, Southeast and North; 219 stations) are scored only at the end (twice for the LSTM, \S\ref{sec:test}), and the 17 stations within 50~km of a
-test station are unused (Figure~\ref{fig:map}). The remaining 974 stations form five-fold cross-validation (CV) in 300~km
+test station are unused (Figure~\ref{fig:map}). The remaining 974 stations, which we call development sites, form five-fold cross-validation (CV) in 300~km
 blocks with a 50~km buffer. Test stations lie farther from the nearest training station than CV
-stations do (median 256 vs 103~km). SNOTEL mountain sites are 42\% of the development stations; every
-product cell is weighted equally in training and scoring, so dense networks and long records do not
-dominate.
+stations do (median 256 vs 103~km). Every product cell is weighted equally in training and scoring, so dense networks and long records do not dominate.
 
 \begin{figure}[htbp]
 \centering

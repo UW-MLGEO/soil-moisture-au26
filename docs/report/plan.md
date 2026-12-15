@@ -94,8 +94,8 @@ These come from reading the code and the rubric. I have not acted on them.
    inference time too.
 3. ~~**AI-readiness re-score**~~ dropped from the report (user, 2026-12-10). Was: (x/22) for the current window dataset. The 18/22 in `docs/course/` scored
    the earlier q dataset.
-4. **Provenance mismatch.** The LAI product is MOD15A2H v6.1 in `src/sm_drydown/ingest/modis.py`, but
-   `config/source_provenance.json` lists MCD15A3H. The report says MOD15A2H; please check which is right.
+4. ~~**Provenance mismatch.**~~ Resolved 2026-12-14: the models use MOD15A2H v6.1 (`modis_earth_engine` in
+   `config/source_provenance.json`); the MCD15A3H entry there is the November AI-ready dataset's extract.
 5. **Test regions.** These are scored once, only on request, after the regime and the grids are frozen.
    The decisive slide and §4.6 depend on this.
 6. **Imbalance figures.** The outline's "SNOTEL is about half of the stations" does not match the split

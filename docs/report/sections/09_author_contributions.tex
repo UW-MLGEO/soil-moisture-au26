@@ -1,7 +1,42 @@
 % 09_author_contributions.tex -- part of docs/report/report.tex (\input there); build with: pixi run -e report report
 
-\section*{Author Contributions (CRediT)}
+\section*{Author contributions (CRediT)}
 
-\tbd. Every author, with specific, verifiable roles (Conceptualization, Data curation, Formal analysis,
-Investigation, Methodology, Software, Validation, Visualization, Writing -- original draft, Writing --
-review \& editing).
+\begin{draftnote}
+\tbd{} Both authors to confirm.
+\end{draftnote}
+
+\noindent
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}YY@{}}
+\toprule
+Role & Megan Frisella & Benjamin Buchovecky \\
+\midrule
+Conceptualization & Final research questions (shared) & Original question, predicting the drydown
+exponent $q$; final research questions (shared) \\
+\addlinespace[3pt]
+Methodology & Rain-event windows, region split, correction models and evaluation protocol & Drydown
+detection and fitting method; cross-validation design for predicting $q$ \\
+\addlinespace[3pt]
+Software & Data ingest, correction models, tuning, evaluation and cluster jobs & \texttt{drydown-q}
+package; $q$-prediction models \\
+\addlinespace[3pt]
+Data curation & Probe, gridded-product and covariate data; homogenization and provenance records \\
+\addlinespace[3pt]
+Investigation & Product-versus-probe exploration; model tuning and test runs & Exploratory
+$q$-prediction experiments \\
+\addlinespace[3pt]
+Formal analysis & RQ1--RQ3 statistics and held-out test scores & Variance of $q$ within and between
+stations; regression of $q$ on climate and leaf area \\
+\addlinespace[3pt]
+Validation & Spatial cross-validation and held-out region tests; hand checks of raw data (shared) &
+Held-out tests of the $q$ models; hand checks of raw data (shared) \\
+\addlinespace[3pt]
+Visualization & Report figures & Exploratory figures of drydown fits and $q$ \\
+\addlinespace[3pt]
+Writing -- original draft & Report draft (with Claude); own reflections & AI-use disclosure; own
+reflections \\
+\addlinespace[3pt]
+Writing -- review \& editing & Manuscript revision (shared) & Manuscript revision (shared) \\
+\bottomrule
+\end{tabularx}}

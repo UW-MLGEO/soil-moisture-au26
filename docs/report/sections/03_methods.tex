@@ -5,15 +5,15 @@
 \subsection{Target and inputs}\label{sec:target}
 
 The target is the probe's normalized change $\ds(t) = s(t) - s(0)$ on each day $t \geq 1$ of a window.
-It is a change, not a level, so a model cannot score by learning a station's mean bias. Each window's
-inputs are the product's $s(0)$, its $\ds$ at days 4 and 7 and its early
+The target is a change, not a level, to prevent the model from learning a station's mean bias. Each window's
+inputs are the product's $s(0)$, $\ds$ at days 4 and 7, and early
 (days 0--3) and late (days 3--7) decline rates; CHIRPS rain over the 7 days before day 0 and over days
-0--7; gridMET reference ET over the 30 days before day 0 and over days 0--7; aridity; LAI, tree cover
+0--7; gridMET reference ET over the 30 days before day 0 and over days 0--7; aridity; leaf area index (LAI), tree cover
 and land-cover class; and sand, silt and clay fractions. The gradient boosting and LSTM models also receive the
 product's full $s(t)$ and $\ds(t)$ series. Rain and reference ET enter every model only as these window
 totals, so boosting and the LSTM see the same information. No input identifies the station
-or uses its probe record: coordinates, station and network IDs, probe depth, the start date and the
-normalization constants are excluded.
+or uses its probe record. Coordinates, station and network IDs, probe depth, the start date and the
+normalization constants are excluded to prevent the model from learning specific locations, seasonality, or sensors.
 
 \subsection{Models}\label{sec:models}
 
@@ -43,8 +43,9 @@ with the wilting point at $s = 0$. The rate is $k_s$ at the critical value $s = 
 $(s/s^*)^q$, so above $s^*$ the law dries faster than $k_s$. For each window the MLP predicts $s(0)$,
 $k_s$, $q$ and $s^*$.
 
-The global rescale fits $a$ by least squares, and the LSTM's output is differenced from day 0,
-$\ds(t) = y(t) - y(0)$. Every model minimizes the cell-weighted squared error of $\ds(t)$. Boosting uses scikit-learn's
+The global rescale multiplies the product's $\ds(t)$ by a constant $a$ fitted by least squares. The LSTM
+outputs one value $y(t)$ per day, and its prediction is the change from day 0,
+$\widehat{\ds}(t) = y(t) - y(0)$, so it is zero on day 0 by construction. Every model minimizes the cell-weighted squared error of $\ds(t)$. Boosting uses scikit-learn's
 \texttt{Hist\-Gradient\-Boosting\-Regressor} with early stopping on whole held-out spatial blocks. The MLP and
 the LSTM are built in PyTorch with Adam and weight decay. After hyperparameter tuning, each model's final setting is 
 trained on each cross-validation fold, with the training and held-out loss logged after every epoch (Figure~\ref{fig:learning}).
@@ -81,7 +82,9 @@ secondary metric is the error in the drydown timescale $\tau$ of the exponential
 with $\theta_w$ between the series' 1st percentile and the window minimum (\citeA{mccoll2017} use the
 record minimum as the lower bound). It is fitted to the probe and to each model's trajectory (started from the probe's
 day-0 value) on windows where the probe's fit is valid, using the $R^2 \geq 0.7$ cutoff of
-\citeA{mccoll2017} and \citeA{sinha2024}. For the comparison in \S\ref{sec:rq1} we also fit the
+\citeA{mccoll2017} and \citeA{sinha2024}. This model equals Eq.~\ref{eq:law} when $q = 1$ and $\theta_w$ is the 1st percentile. For other
+$q$, $\tau$ is an effective timescale that also depends on window length, so $\tau$ errors are always
+differences between series on the same window. For the comparison in \S\ref{sec:rq1} we also fit the
 nonlinear loss model of \citeA{araki2025},
 \begin{equation}
 -\frac{\mathrm{d}\theta}{\mathrm{d}t} = k \left(\frac{\theta - \theta_w}{\theta^* - \theta_w}\right)^{q},\label{eq:q}
