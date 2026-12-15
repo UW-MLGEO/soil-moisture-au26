@@ -47,6 +47,17 @@ output/
 .vscode/
 test/
 
+# LaTeX build files (report.pdf is tracked)
+docs/report/*.aux
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.log
+docs/report/*.out
+docs/report/*.synctex.gz
+docs/report/*.toc
+
 # Local only: publisher PDFs of papers (copyrighted; the repo is public) and working notes kept out of the repo
 docs/literature/pdfs/
 docs/project_outline.md
