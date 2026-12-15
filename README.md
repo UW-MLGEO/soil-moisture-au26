@@ -14,7 +14,7 @@ pixi run smoke        # imports the dependencies and every sm_drydown subpackage
 
 The locked environment targets macOS ARM64 and Linux x86-64 (Hyak). Two more environments:
 
-- `report` (Tectonic LaTeX): `pixi run -e report report` writes `output/report/report.pdf`; the first build downloads
+- `report` (Tectonic LaTeX): `pixi run -e report report` writes `docs/report/report.pdf`; the first build downloads
   TeX packages. See [docs/report/README.md](docs/report/README.md).
 - `cuda` (Linux x86-64 only): PyTorch 2.15.0 built for CUDA 13, for GPU training (`--device cuda`). It needs an
   NVIDIA driver for CUDA 13 and a GPU of compute capability 7.5 or higher; its first install downloads about 17 GB.

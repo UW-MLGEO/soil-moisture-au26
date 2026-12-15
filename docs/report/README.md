@@ -37,7 +37,7 @@ From the repository root:
 pixi run -e report report
 ```
 
-This writes `output/report/report.pdf` (git-ignored).
+This writes `docs/report/report.pdf` (tracked in git).
 
 To rebuild on every save, leave this running in a terminal (Ctrl-C stops it):
 

@@ -48,15 +48,15 @@ sm-drydown = { path = ".", editable = true }
 # Report build: a separate, small environment with only the LaTeX engine (Tectonic).
 # Tectonic downloads the TeX packages it needs on the first build and caches them
 # (~/Library/Caches/Tectonic on macOS, ~/.cache/Tectonic on Linux), so the first build needs network access.
-#   pixi run -e report report         ->  output/report/report.pdf
+#   pixi run -e report report         ->  docs/report/report.pdf
 #   pixi run -e report report-watch   ->  rebuild on every save of any .tex, .bib or .cls file under docs/report, sections/ included (Ctrl-C stops)
 [feature.report.dependencies]
 tectonic = ">=0.17.0,<0.18"
 watchexec = ">=2.8.0,<3"
 
 [feature.report.tasks]
-report = { cmd = "mkdir -p output/report && tectonic -X compile docs/report/report.tex --outdir output/report", description = "Compile docs/report/report.tex to output/report/report.pdf" }
-report-watch = { cmd = "mkdir -p output/report && watchexec --watch docs/report --exts tex,bib,cls --debounce 500ms -- tectonic -X compile docs/report/report.tex --outdir output/report", description = "Rebuild output/report/report.pdf whenever any .tex, .bib or .cls file under docs/report (sections/ included) is saved" }
+report = { cmd = "tectonic -X compile docs/report/report.tex --outdir docs/report", description = "Compile docs/report/report.tex to docs/report/report.pdf" }
+report-watch = { cmd = "watchexec --watch docs/report --exts tex,bib,cls --debounce 500ms -- tectonic -X compile docs/report/report.tex --outdir docs/report", description = "Rebuild docs/report/report.pdf whenever any .tex, .bib or .cls file under docs/report (sections/ included) is saved" }
 
 # PyTorch: conda-forge's CPU build in the default environment (feature cpu-torch). The cuda environment takes
 # instead the PyPI wheel of the same version, which is built for CUDA 13 (conda-forge's CUDA builds need the GPU's

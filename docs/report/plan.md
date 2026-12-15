@@ -16,7 +16,7 @@ Status: 2026-12-10. For the team and the agents working on the project. The repo
 - **Formats:**
   - The report is LaTeX in the AGU journal template (`docs/report/report.tex`, `agujournal2025` class in
     manuscript mode without line numbers; user, 2026-12-10), compiled with Tectonic to
-    `output/report/report.pdf`. Each section is its own file in `docs/report/sections/`, pulled into
+    `docs/report/report.pdf`. Each section is its own file in `docs/report/sections/`, pulled into
     `report.tex` with `\input` (user, 2026-12-10).
   - The slides are a .pptx, imported into Google Slides.
 - **Talk:** finals week.

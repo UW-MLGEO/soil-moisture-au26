@@ -2,15 +2,11 @@
 
 \section*{Reflections}
 
-\begin{draftnote}
-\tbd{} Each member answers: (1) What did you learn from this project, with an example from your own
-work? (2) What did you learn from working with AI agents: what you asked, what was right or wrong, and
-how you found out? (3) What would improve the assignment?
-\end{draftnote}
-
 \noindent\textbf{Megan Frisella}
 \begin{enumerate}
-    \item
+    \item I learned the importance of data selection and data quality. I explored training models on drydown windows chosen with different selection criteria and evaluated how well their skill generalized to windows chosen in other ways. Models trained only on windows where the probe dries did worse than the uncorrected product when evaluated on windows chosen by rainfall. We selected CHIRPS-based windows so that the data would not be biased towards the probes or the products, and models trained on them improved on the uncorrected product for every set of windows we tested. However, these windows also have limitations, e.g., CHIRPS misses some rain that is caught by the probes or products, so some windows include a rise in soil moisture where we expect a drydown. This confirmed for me that ML approaches are only as good as the data, and the data must be carefully curated to include representative samples of the deployment cases, reflecting their distribution, noise and outliers.
+    \item This class gave me practice using agents for an end-to-end research project. I used them to help with ideation and positioning the project with respect to related work, identifying relevant baselines, building the data ingestion, modeling, training and evaluation pipelines, and communicating the results and limitations through the report. I structured three agents to each own one aspect of the project: design and implementation, repository structure and cleanliness, and the report. This was my first time building an end-to-end research project with agents, and I found the division of labor and structure very useful because each agent maintained context while staying focused on its own part of the project, and the agents collaborated with each other at defined boundaries. However, agents tend to be overly optimistic and forward-pushing when completing an assigned task, and I found them to not be naturally critical of the methods and results. For example, when exploring the data, agents would often use very complicated statistical tests or methods without always validating the assumptions or checking how standard the test is. I often found it hard to interpret their statistics, and would prompt them to start with canonical statistical analyses and metrics that afford the simplest interpretation, and to justify more complicated methods only if the initial results pointed that way. I think there is an important balance when working with agents between exploring widely and learning new techniques, while making sure the methods are grounded and interpretable.
+    \item The hardest part of this assignment was defining a research question that is well-suited for data-driven ML approaches. With the massive amounts of scientific data available these days, I'd like to get better at identifying what kinds of scientific questions we should be addressing with data-driven approaches, and which may be better suited for more classical physical and numerical techniques. It would be useful for this assignment to have us propose a research question and get feedback on it before building the AI-ready dataset and doing the exploratory data analysis, so that the question could guide which data we collect and how we explore it.
 \end{enumerate}
 
 \noindent\textbf{Ben Buchovecky}
