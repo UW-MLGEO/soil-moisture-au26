@@ -33,7 +33,7 @@ medians, for stations with at least 5 windows.
 
 \noindent\textbf{The products decay faster than the probes.} Each product's $\tau$ is shorter than its
 probe's, by 3.3, 4.6 and 3.2 days for the NLDAS surface, L4 surface and L4 root-zone pairings, and it is shorter at most stations. The gap largely opens in the first few days. The product's
-decline starts faster, and its drying rate matches the probe's only from day 3 on.
+decline starts faster, and its drying rate approaches the probe's only from day 3 on.
 
 \noindent\textbf{$\tau$ varies more within stations than between them.} For the probe's $\tau$ and for
 the product--probe difference, the within-station IQR is 1.4--1.7 times the between-station IQR
@@ -117,8 +117,8 @@ the humid and dry subhumid classes to the semi-arid class, turns negative in the
 lowest in summer. In the root zone it is small in the humid class and in winter and largest in the
 semi-arid class. L4 surface is corrected in every group, least in winter.
 
-\noindent\textbf{The learned corrections move the drydown timescale toward the probe's} (Table~\ref{tab:test}). The uncorrected product's drydown timescale is 2.5--3.5 days too short.
-Boosting leaves it less short. The LSTM overshoots on NLDAS, matches the probe's on L4 surface and stays
+\noindent\textbf{The learned corrections reduce the median timescale bias} (Table~\ref{tab:test}). The uncorrected product's drydown timescale is 2.5--3.5 days too short.
+Boosting generally reduces this bias, while the LSTM overshoots on NLDAS, matches the probe's on L4 surface and stays
 short in the root zone, in valid fits and over all converged fits alike. The physics-constrained model is close
 for L4 surface but 10--13 days too slow for NLDAS and the root zone, so its curves decline too slowly
 although their RMSE skill is positive, and the pooled climatology's root-zone curve is nearly flat.
@@ -231,8 +231,7 @@ stations).
 
 \noindent\textbf{Covariates help for every product} (Table~\ref{tab:rq3}, top). Pooled, they add
 0.04--0.06 in skill to both models for every product, with every block interval above zero except the
-LSTM's in the root zone, which just reaches zero. The gain is
-uneven between regions: it is largest in the root-zone Southeast, where both models without covariates
+LSTM's in the root zone, which just reaches zero. The gain is largest in the root-zone Southeast, where both models without covariates
 are worse than the uncorrected product, and slightly negative in the root-zone Southwest.
 
 \noindent\textbf{Which inputs matter} (Table~\ref{tab:rq3}, bottom). The LSTM relies on the product's
@@ -283,19 +282,19 @@ Soil & 1.0\% & 1.4\% & 0.7\% & 1.5\% & 1.0\% & 1.4\% \\
 \subsection{Where the correction fails}\label{sec:failures}
 
 \noindent\textbf{Arid NLDAS cells.} In the 11 arid NLDAS test cells no model beats the uncorrected
-product, and boosting and the LSTM are worse (Figure~\ref{fig:testskill}); in cross-validation the arid class
+product, and boosting and the LSTM are worse (Figure~\ref{fig:testskill}). In cross-validation the arid class
 was no better than the product either. There the uncorrected product's drydown timescale is already 2.4 days too long rather
 than too short, and boosting and the LSTM lengthen it further, to 4.8 and 5.4 days too long. This is
-consistent with applying a correction learned where the product dries too fast; arid stations are rare
-in training (\S\ref{sec:generalization}). All 11 cells are in the Southwest, the region corrected least.
+consistent with applying a correction learned where the product dries too fast, since arid stations are rare
+in training (\S\ref{sec:generalization}). All 11 cells are in the Southwest, which is the least corrected region for NLDAS.
 
-\noindent\textbf{The humid root-zone Southeast.} Boosting and the LSTM gain little there
+\noindent\textbf{The humid root-zone Southeast.} Boosting and the LSTM gain little in the Southeast US
 (Figure~\ref{fig:testskill}). The
 product's drydown timescale is already within 0.3 days of the probe's, and the pooled curve is 62 days
 too slow there, so the global rescale and the climatology
-make the product worse. Here the covariates are what make the correction work: without them both
+make the product worse. Here the covariates increase the accuracy of the correction. Without the covariates, both
 models are worse than the uncorrected product (\S\ref{sec:rq3}). A user should not expect a correction
-in arid climates, and should expect only a small one in the humid root zone and in winter.
+in arid climates for NLDAS, and should expect only a small one in the humid root zone and in winter for L4.
 
 % \begin{draftnote}
 % Sources: \path{docs/test_results.md} (aridity rows and $\tau$ error by group; region rows). NLDAS arid

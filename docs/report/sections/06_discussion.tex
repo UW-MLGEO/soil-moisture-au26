@@ -2,13 +2,13 @@
 
 \section{Discussion}\label{sec:discussion}
 
-RQ1 already constrains what a correction can do. The spread of the product--probe difference in drydown timescale
+RQ1 shows how much a fixed per-site offset could correct the drydown. The spread of the product--probe difference in drydown timescale
 within stations is 1.4--1.7 times its spread between stations, and fixed per-site offsets explain less than half
 of the squared $\ds$ error (\S\ref{sec:rq1}). A correction therefore needs window-level inputs (the
 product's own trajectory and the rain), not only a fixed adjustment per site. In the held-out regions, covariates add 0.04--0.06 in skill for every product,
 and in the root zone aridity and vegetation together rank among the top three input groups for every
 learned model (\S\ref{sec:rq3}). In the test regions skill is lowest in arid NLDAS cells, the humid
-root zone and winter (\S\ref{sec:test}, \S\ref{sec:failures}), as it was in cross-validation.
+root zone, and L4 winter (\S\ref{sec:test}, \S\ref{sec:failures}), as it was in cross-validation.
 
 In the held-out regions, boosting and the LSTM add 0.06--0.11 in skill over the global rescale
 (Table~\ref{tab:test}). Their skill against the product, 0.13--0.33 in regions they were not trained
@@ -19,12 +19,9 @@ curve must follow the drying law, fails to beat the global rescale on NLDAS, and
 alongside drydown timescales 10--13 days too long on NLDAS and the root zone shows that a lower
 trajectory error does not guarantee a realistic drying rate.
 
-Four limitations follow from the design. The probe stands in for its 9~km or 0.125$^\circ$ cell, so
+The experiment design has three key limitations. The probe stands in for its 9~km or 0.125$^\circ$ cell, so
 where a cell holds only one or two probes, part of the product--probe difference is spatial sampling
 error rather than product error \cite{miralles2010}. Each series is scaled to its own range, so the
 results describe drydown shape, not wetness, and recovering \unitsm\ would need a level-and-range model.
-The correction covers the recession after CHIRPS rain, not the wetting response, and because CHIRPS
-misses some local rain and times it uncertainly at a point, the probe is down by day 4 in only about half
-of the windows (\ref{app:regimes}). Finally, SNOTEL mountain sites are 42\% of the development stations
-and aridity, region and network are confounded (\S\ref{sec:rq1}); cell-equal weighting limits this but
-does not remove it.
+The correction covers the soil moisture decline after CHIRPS rain, not the wetting response, and because CHIRPS
+misses some local rain and times it uncertainly at a point, the probe has dropped by more than 0.02 (normalized) by day 4 in only about half of the windows (\ref{app:regimes}).

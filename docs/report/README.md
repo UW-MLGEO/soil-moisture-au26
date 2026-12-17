@@ -19,7 +19,8 @@ file in `sections/` with `\input`, in this order:
 | `07_conclusions.tex` | 7 Conclusions and outlook |
 | `appendix_a_explored.tex` | Appendix A: methods explored and not reported |
 | `appendix_b_windows.tex` | Appendix B: choice of drydown windows |
-| `appendix_c_communication.tex` | Appendix C: communication |
+| `appendix_c_compute.tex` | Appendix C: compute |
+| `appendix_d_communication.tex` | Appendix D: communication |
 | `09_author_contributions.tex` | Author Contributions (CRediT) |
 | `10_ai_disclosure.tex` | AI-use disclosure |
 | `11_reflections.tex` | Reflections |
